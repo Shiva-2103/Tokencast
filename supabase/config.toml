@@ -1,0 +1,7 @@
+# Minimal Supabase config. `npx supabase start` fills in defaults for everything else.
+project_id = "tokencast"
+
+[functions.submit-run]
+# The CLI has no Supabase login; the function checks every field itself
+# and uses the service role internally to write.
+verify_jwt = false

@@ -1,0 +1,13 @@
+{
+  "name": "@tokencast/core",
+  "version": "0.1.0",
+  "description": "Tokencast forecast formula and hardware/model data, shared by the website and the CLI.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./data/*": "./data/*"
+  },
+  "files": ["src", "data"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "license": "MIT"
+}

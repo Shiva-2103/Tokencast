@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tokencast Build Notes</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0d1726;--mute:#4a5868;--line:#dfe6ee;--panel:#f3f7fa;--mari:#f2a516;--mariT:#9a5a00;--night:#07090b;--cobalt:#1c3fa6;--cream:#f2e7c9;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.02em;line-height:1.08}
+h1 em,h2 em{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-style:italic}
+h2{font-size:clamp(28px,4vw,42px)}
+h3{font-size:18px;font-weight:600}
+p{margin:.6em 0;max-width:68ch}
+.mono,code{font-family:"JetBrains Mono",monospace}
+code{font-size:.9em;background:var(--panel);padding:1px 6px;border-radius:6px}
+.band{padding-block:clamp(40px,6vw,80px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.lede{font-size:18px;color:var(--mute);max-width:62ch}
+.strip{background:var(--night);color:#cfd8e2;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;padding:12px max(5vw,16px)}
+.strip b{color:#fff}
+.cover{background:linear-gradient(#4f9fdc,#dcefff 70%,#eaf4e3);padding-top:56px}
+.cover h1{font-size:clamp(40px,7vw,80px);letter-spacing:-.035em}
+.cover .lede{color:#2b3a4c}
+.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:30px;align-items:end}
+.shots figure{margin:0}
+.shots img{display:block;width:100%;border-radius:22px;box-shadow:0 24px 50px -24px rgba(13,23,38,.5);background:#cfe7f8}
+.shots figcaption{font-size:13px;color:#2b3a4c;margin-top:8px}
+@media(max-width:760px){.shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}
+.wide img{width:100%;border-radius:16px;border:1px solid var(--line);display:block}
+@media(max-width:760px){.wide{grid-template-columns:1fr}}
+.timeline{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-top:22px}
+.tl{flex:0 0 200px;scroll-snap-align:start;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.tl i{display:block;height:90px;position:relative}
+.tl i span{position:absolute;left:12px;bottom:8px;font:500 13px "JetBrains Mono",monospace;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.tl div{padding:12px 14px 14px}
+.tl b{display:block;font-family:"Instrument Serif",serif;font-weight:400;font-size:22px}
+.tl p{font-size:14px;color:var(--mute);margin:.3em 0 0}
+.tl small{display:block;font:12px "JetBrains Mono",monospace;color:var(--mariT);margin-top:6px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px;counter-reset:f}
+.flow div{border-radius:16px;padding:16px;background:var(--panel);border:1px solid var(--line);position:relative}
+.flow div::before{counter-increment:f;content:counter(f);font:italic 400 34px/1 "Instrument Serif",serif;color:var(--mariT);display:block;margin-bottom:6px}
+.flow p{font-size:14px;color:var(--mute);margin:.3em 0 0}
+@media(max-width:860px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.flow{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,3vw,40px);align-items:start}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+pre{background:var(--night);color:#d9e4d5;border-radius:16px;padding:18px;overflow-x:auto;font:14px/1.7 "JetBrains Mono",monospace;margin:14px 0}
+pre .c{color:#7d8b79}
+.note{border-left:3px solid var(--mari);padding:4px 0 4px 14px;color:var(--mute);font-size:15px;margin-top:16px}
+.tree{font:14px/1.75 "JetBrains Mono",monospace;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;overflow-x:auto;white-space:pre}
+.tree b{color:var(--mariT);font-weight:500}
+.night{background:radial-gradient(ellipse at 50% 0,#1d3320,#07090b 60%);color:#e8efe6}
+.night .lede,.night p{color:#a9b8a6}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:22px}
+.card{border-radius:18px;padding:18px;border:1px solid #233325;background:rgba(255,255,255,.03)}
+.card h3{color:#fff}
+.card p{font-size:15px}
+.phase{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.phase .bar{height:30px;border-radius:9px;background:var(--panel);position:relative}
+.phase .bar i{position:absolute;top:0;bottom:0;left:0;border-radius:9px;background:#8fc6ec;display:flex;align-items:center;padding-left:10px;font-style:normal;font-size:13px;white-space:nowrap}
+.phase .bar i.done{background:var(--mari)}
+@media(max-width:620px){.phase{grid-template-columns:1fr}}
+.check{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.check li{padding:12px 14px;border:1px solid var(--line);border-radius:14px;display:flex;gap:12px}
+.check li::before{content:"";flex:none;width:18px;height:18px;border-radius:5px;border:2px solid var(--mute);margin-top:3px}
+.foot{background:var(--night);color:#9aa8b8;font-size:14px}
+.foot a{color:#cfd8e2}
+</style>
+</head>
+<body>
+<div class="strip"><span><b>Tokencast</b> · build notes for v0.4</span><span>6 Dec 2026 · design build, sample data</span></div>
+
+<section class="band cover"><div class="wrap">
+  <h1>v0.4: fixed for phones, <em>dots everywhere</em></h1>
+  <p class="lede">The 3D now gets the top half of every phone screen and the words get the bottom. You can tap a machine to open it, Compare is one token grid, and every chart on the site is made of dots.</p>
+  <div class="shots">
+    <figure><img src="img/v4-m-hero.jpg" alt="Phone hero with folded forecast bar"><figcaption>Hero, card folded</figcaption></figure>
+    <figure><img src="img/v4-m-why-gpu.jpg" alt="Phone why scene with gaming card opened"><figcaption>Tap a machine</figcaption></figure>
+    <figure><img src="img/v4-m-compare.jpg" alt="Phone compare token grid"><figcaption>Token grid</figcaption></figure>
+    <figure><img src="img/v4-m-forecast-bar.jpg" alt="Phone forecast with sticky result bar"><figcaption>Sticky result bar</figcaption></figure>
+  </div>
+  <div class="wide"><img src="img/v4-d-why-gpu.jpg" alt="Desktop gaming card opened"><img src="img/v4-d-compare.jpg" alt="Desktop compare"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What changed in <em>v0.4</em></h2>
+  <div class="scroll"><table style="margin-top:14px">
+    <thead><tr><th>Where</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><td>Hero (phone)</td><td>The forecast card starts as one slim bar at the bottom, so the workstation is visible. Tap the bar to open it.</td></tr>
+      <tr><td>Why</td><td>The two cards are buttons. AI workstation opens the box; Gaming card brings in the GPU and opens it. Each has its own labels.</td></tr>
+      <tr><td>Why (phone)</td><td>Shorter panel at the bottom; the opened machine fills the top half.</td></tr>
+      <tr><td>Compare</td><td>Three tabs replaced by one token grid: each dot is 2 tokens written in a second. Presets, two machine pills, model chips, a one-line verdict plus the score across six models. "Watch it write" opens the race.</td></tr>
+      <tr><td>Compare and Forecast (phone)</td><td>No 3D machines behind the numbers, only the night sky and falling tokens. Desktop keeps them.</td></tr>
+      <tr><td>Forecast (phone)</td><td>A result bar sticks to the top while you change settings; tap it to jump back. "Everything this machine can run" is a swipe row.</td></tr>
+      <tr><td>Chart style</td><td>Dots everywhere: speed dots in hero, Compare and Forecast; memory dots (fits, free room, spill) in the weather cards and Forecast.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Removed from Compare: the forecast board and speed map. Speech and other non-text models are left out on purpose: text models are what decide which machine to buy.</p>
+</div></section>
+
+<section class="band" style="background:#f3f7fa"><div class="wrap">
+  <h2>Earlier: v0.3 <em>notes</em></h2>
+  <p class="lede">13 chapters became 8 short scenes. The first screen now answers the question on its own: pick a machine and a model, see the speed. Compare and Forecast stay as they were.</p>
+  <div class="shots">
+    <figure><img src="img/v3-m-hero.jpg" alt="Phone hero with live mini forecast"><figcaption>Hook + live forecast</figcaption></figure>
+    <figure><img src="img/v3-m-storm.jpg" alt="Phone storm card"><figcaption>Weather, one card each</figcaption></figure>
+    <figure><img src="img/v3-m-why.jpg" alt="Phone why scene"><figcaption>Why: room and road</figcaption></figure>
+    <figure><img src="img/v3-m-close.jpg" alt="Phone closing hook"><figcaption>The ₹5 lakh close</figcaption></figure>
+  </div>
+  <div class="wide"><img src="img/v3-d-hero.jpg" alt="Desktop hero"><img src="img/v3-d-cloudy.jpg" alt="Desktop cloudy scene"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What changed in <em>v0.3</em></h2>
+  <div class="scroll"><table style="margin-top:14px">
+    <thead><tr><th>Scene</th><th>What it says</th><th>3D</th></tr></thead>
+    <tbody>
+      <tr><td>1 · Hook</td><td>"Will it run? How fast?" with a working mini forecast</td><td>Workstation floats on the hill</td></tr>
+      <tr><td>2–4 · Weather</td><td>Clear, Cloudy, Storm: one line, one example, one memory bar each</td><td>Balloon grows, rain, lightning</td></tr>
+      <tr><td>5 · Why</td><td>"Speed comes from memory." Room vs road, workstation vs card</td><td>Workstation opens, pulses run</td></tr>
+      <tr><td>6 · Compare</td><td>Unchanged: race, forecast board, speed map</td><td>Card and box side by side, night</td></tr>
+      <tr><td>7 · Forecast</td><td>Unchanged full tool</td><td>Night, token rain in the background</td></tr>
+      <tr><td>8 · Close</td><td>"Before you spend ₹50,000 or ₹5 lakh, spend one minute here."</td><td>Dawn</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Cut: the name chapter (now a footer line), the balloon/precision chapter, the separate graphics-card inside view, the 8 vs 80 tok/s demo (the hero stream does that job) and the community ledger (one line: real runs coming). Navigation is down to How it works, Compare, Forecast.</p>
+</div></section>
+
+<section class="band" style="background:#f3f7fa"><div class="wrap">
+  <h2>Earlier: v0.2 <em>notes</em></h2>
+  <p class="lede">v0.2 rebuilds the hardware as art objects that open up, gives models their own visual (hot-air balloons), turns Compare into three views, and fixes the storm state. Thirteen scroll scenes, one live 3D world, mobile first.</p>
+  <div class="shots">
+    <figure><img src="img/m-hero.jpg" alt="Phone hero"><figcaption>Arrival, phone</figcaption></figure>
+    <figure><img src="img/m-inside.jpg" alt="Phone workstation opened"><figcaption>Inside the workstation</figcaption></figure>
+    <figure><img src="img/m-inside-gpu.jpg" alt="Phone graphics card opened"><figcaption>Inside the card</figcaption></figure>
+    <figure><img src="img/m-storm-card.jpg" alt="Phone storm forecast"><figcaption>Storm, with fixes</figcaption></figure>
+  </div>
+  <div class="wide">
+    <img src="img/d-hero.jpg" alt="Desktop hero">
+    <img src="img/d-inside.jpg" alt="Desktop workstation opened with labels">
+  </div>
+  <p style="font-size:13px;color:#2b3a4c">Screenshots come from a software renderer, so lighting is flatter than on a real GPU.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What changed in <em>v0.2</em></h2>
+  <div class="scroll"><table style="margin-top:14px">
+    <thead><tr><th>Your feedback</th><th>What v0.2 does</th></tr></thead>
+    <tbody>
+      <tr><td>The box looks like a brick, not a workstation</td><td>Rebuilt as a champagne-gold box with metal-foam front and back panels and two pill-shaped handles, lit by a generated studio environment so the metal reflects. No logo.</td></tr>
+      <tr><td>The GPU looks like a car</td><td>Rebuilt as a silver dual-fan card: rounded shroud, X-shaped frame, dark fin inlay, nine-blade fans, PCIe bracket.</td></tr>
+      <tr><td>Inside doesn't feel real</td><td>Each object opens layer by layer, like an exploded product render. Workstation: superchip with GPU and CPU dies, 8 memory chips, SSD, networking module. Card: fans, shroud, heatsink fins, copper heat pipes, a board with a ring of 10 VRAM chips and gold contacts. Labels with leader lines name each part.</td></tr>
+      <tr><td>Show the bandwidth difference</td><td>Glowing pulses travel from memory to chip. On the card they move about 6.5× faster than in the workstation, matching 1,792 vs 273 GB/s.</td></tr>
+      <tr><td>Do we need a GPU on the landing page?</td><td>No. The hero stays one object, the workstation. The card arrives in its own chapter and returns beside the workstation for Compare.</td></tr>
+      <tr><td>Butterflies don't read as models</td><td>Replaced by striped hot-air balloons, sized by memory, each labelled with name and size. A 16 / 8 / 4-bit control shrinks them live.</td></tr>
+      <tr><td>What about the software?</td><td>New chapter: "Hardware is half. The model is the other half." Explains weights, precision and mixture-of-experts, with live file sizes and what each fits.</td></tr>
+      <tr><td>Weather chapters</td><td>One balloon is tethered to the box. It grows from clear to cloudy to storm and sways harder as the weather turns.</td></tr>
+      <tr><td>Storm shows only a hyphen</td><td>Now "Won't load", how many GB short it is, a memory bar with a capacity marker, and up to three one-tap fixes: lower precision, the largest model that fits, the smallest machine that runs it.</td></tr>
+      <tr><td>Community colour doesn't match</td><td>Moved from flat cobalt to a dithered blue sky, from your Pinterest reference, with white cards. Still blue, now part of the sky world.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>Three ways to <em>compare</em></h2>
+  <p class="lede">All three live in the Compare section as tabs, under a shared verdict line. Pick the default and we keep or drop the others.</p>
+  <div class="grid2" style="margin-top:20px">
+    <div><img src="img/d-race.jpg" alt="Race view" style="width:100%;border-radius:16px;border:1px solid var(--line)"><h3 style="margin-top:12px">1 · Race</h3><p>Both machines write the same 250-token answer at their forecast speed. Bars fill, text streams, a timer runs. Best for feeling the difference, and great in screen recordings for social posts.</p></div>
+    <div><img src="img/d-board.jpg" alt="Forecast board" style="width:100%;border-radius:16px;border:1px solid var(--line)"><h3 style="margin-top:12px">2 · Forecast board</h3><p>A weather tile per model per machine, with a ratio pill in the middle ("← 5.7×", "only B →"). Best for scanning six models at once. Tap a row to race it.</p></div>
+    <div><img src="img/d-map.jpg" alt="Speed map" style="width:100%;border-radius:16px;border:1px solid var(--line)"><h3 style="margin-top:12px">3 · Speed map</h3><p>Every machine as a dot: memory across, speed up, for one model. A dashed line shows what the model needs; machines left of it fall into "won't load". Best for seeing where a choice sits in the whole market.</p></div>
+    <div><h3>My pick</h3><p>Race as the default, because it turns the number into a feeling, which is the whole Tokencast idea. Forecast board as the second tab for detail. Speed map is the most expert view; keep it if you want the site to also feel like a research tool.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2>The benchmark <em>CLI</em>, explained</h2>
+    <p>This is the plan for the data side, shown on the site as four steps. It is not built yet.</p>
+    <pre><span class="c"># 1. install (a Python tool, isolated)</span>
+pipx install tokencast
+<span class="c"># 2-3. detect hardware, run the test</span>
+tokencast bench
+<span class="c"># 4. upload only if you say yes</span>
+tokencast bench --share</pre>
+  </div>
+  <div>
+    <h3>What it does</h3>
+    <ul style="color:var(--mute);padding-left:18px">
+      <li><b style="color:var(--ink)">Detect:</b> reads GPU name, VRAM, driver and OS from <code>nvidia-smi</code>.</li>
+      <li><b style="color:var(--ink)">Run:</b> downloads a fixed test model (for example Llama 3.1 8B, 4-bit GGUF) and runs llama.cpp's <code>llama-bench</code> three times with the same prompt.</li>
+      <li><b style="color:var(--ink)">Show:</b> prints tok/s for reading the prompt and for writing the answer.</li>
+      <li><b style="color:var(--ink)">Share:</b> with consent, uploads only numbers plus hardware and engine versions, tied to a GitHub login.</li>
+      <li><b style="color:var(--ink)">Verify:</b> a result shows "Verified" once three runs on the same setup agree within 15%.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Thirteen scenes, <em>one camera</em></h2>
+  <p class="lede">Each section of the page is a scene. Scrolling moves the camera between them, and the sky, weather and props blend continuously. Swipe the strip.</p>
+  <div class="timeline" id="tl"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>How the film <em>works</em></h2>
+  <div class="flow">
+    <div><h3>Scroll position</h3><p><code>app.js</code> measures each scene's middle. Your scroll becomes a film position, for example 4.37 = 37% of the way from Cloudy to Storm.</p></div>
+    <div><h3>Keyframes</h3><p>Each scene has a keyframe: camera, look target, sky palette, rain, explode, butterflies, tokens, duel. Neighbours blend with an ease.</p></div>
+    <div><h3>Inertia</h3><p>The film position chases your scroll with damping, so the camera glides like a dolly instead of snapping. Off with reduced motion.</p></div>
+    <div><h3>Composition</h3><p>A view offset slides the picture: box to the right of the panel on desktop, into the top half above the panel on phones.</p></div>
+  </div>
+  <p class="note">Everything is one three.js scene that never reloads, which is why transitions feel continuous. No scroll-jacking: native scrolling stays, so phones keep their momentum.</p>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2>What's in the <em>3D world</em></h2>
+    <div class="scroll"><table style="margin-top:14px">
+      <thead><tr><th>Element</th><th>Built from</th><th>Used in</th></tr></thead>
+      <tbody>
+        <tr><td>Sky dome</td><td>Shader gradient with sun glow; six palettes (day, overcast, storm, dusk, night, dawn)</td><td>Every scene</td></tr>
+        <tr><td>Hill and meadow</td><td>Displaced plane, instanced flowers and grass</td><td>Day scenes</td></tr>
+        <tr><td>Clouds</td><td>Grouped spheres that darken and speed up in storms</td><td>Weather</td></tr>
+        <tr><td>Workstation</td><td>Brushed champagne metal, generated metal-foam panels, pill handles; opens into superchip, memory, SSD, networking</td><td>Hero, weather, inside, compare</td></tr>
+        <tr><td>Graphics card</td><td>Silver shroud with X frame, two 9-blade fans; opens into fins, copper heat pipes, board with a VRAM ring</td><td>Inside the card, compare</td></tr>
+        <tr><td>Data pulses</td><td>Glowing beads on lanes; speed set by each machine's bandwidth</td><td>Both inside chapters</td></tr>
+        <tr><td>Balloons</td><td>Striped lathe envelopes with baskets and name tags, sized by memory need</td><td>Models, weather</td></tr>
+        <tr><td>Studio light</td><td>Environment map generated in code so metal reflects, no HDR file</td><td>All hardware</td></tr>
+        <tr><td>Rain and lightning</td><td>1,800 line segments, ambient flashes</td><td>Cloudy, Storm</td></tr>
+        <tr><td>Token rain</td><td>Word sprites falling at night</td><td>Speed you can feel</td></tr>
+        <tr><td>Stars</td><td>900 points that fade in after dusk</td><td>Night scenes</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div>
+    <h2>Files</h2>
+    <div class="tree" style="margin-top:14px"><b>tokencast/</b>
+├── index.html        <span style="color:#7d8b79">all 12 scenes and the UI</span>
+├── css/style.css     <span style="color:#7d8b79">mobile-first styles</span>
+├── js/data.js        <span style="color:#7d8b79">machines, models, sample runs, estimate()</span>
+├── js/scene.js       <span style="color:#7d8b79">the three.js world</span>
+├── js/app.js         <span style="color:#7d8b79">scroll film, forecast, duel</span>
+├── vendor/three.min.js  <span style="color:#7d8b79">three r149, works offline</span>
+├── assets/favicon.svg
+├── docs/build.html   <span style="color:#7d8b79">this page</span>
+└── README.md</div>
+    <h3 style="margin-top:22px">Run it</h3>
+    <pre><span class="c"># any static server, from the tokencast folder</span>
+npx serve .
+<span class="c"># or</span>
+python -m http.server 8080</pre>
+    <p>No build step and no npm install. Double-clicking <code>index.html</code> works too, because all scripts are classic scripts.</p>
+  </div>
+</div></section>
+
+<section class="band night"><div class="wrap">
+  <h2 style="color:#fff">Built for the <em>phone first</em></h2>
+  <p class="lede">Most people will open the link from Twitter or LinkedIn on a phone, so every scene was composed at 390 px first.</p>
+  <div class="cards">
+    <div class="card"><h3>Subtitle panels</h3><p>Story text sits in a glass panel pinned to the bottom like film subtitles, while the camera moves above it.</p></div>
+    <div class="card"><h3>Answer first</h3><p>In the forecast, the result card comes before the controls on phones, so the first thing you see is a speed and a sky.</p></div>
+    <div class="card"><h3>Swipe the models</h3><p>The model list is a horizontal swipe row on phones instead of a wall of chips.</p></div>
+    <div class="card"><h3>Lighter world</h3><p>Fewer flowers, grass blades and raindrops on small screens, pixel ratio capped at 1.6, rendering paused when the tab is hidden.</p></div>
+    <div class="card"><h3>Share card</h3><p>"Share this forecast" opens the phone's share sheet with a one-line result; desktop copies it.</p></div>
+    <div class="card"><h3>Safe areas</h3><p>Notches and home bars are respected; every tap target is at least 44 px.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2>Real or <em>sample</em>?</h2>
+    <div class="scroll"><table style="margin-top:14px">
+      <thead><tr><th>Part</th><th>Status in v0.1</th></tr></thead>
+      <tbody>
+        <tr><td>Machine specs (memory, bandwidth)</td><td>Public figures</td></tr>
+        <tr><td>Prices</td><td>Rough Indian prices, illustration only</td></tr>
+        <tr><td>Model sizes</td><td>Public parameter counts</td></tr>
+        <tr><td>Speeds</td><td>Placeholder formula in <code>TC.estimate()</code></td></tr>
+        <tr><td>Community ledger</td><td>Sample rows</td></tr>
+        <tr><td>Hero stats (412 runs)</td><td>Sample</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">The page says this in small print in the forecast and footer, so nobody mistakes it for measured data.</p>
+  </div>
+  <div>
+    <h2>What's <em>next</em></h2>
+    <div class="phase"><b>v0.1 · site and film</b><div class="bar"><i class="done" style="width:100%">Done</i></div></div>
+    <div class="phase"><b>v0.2 · art hardware, compare</b><div class="bar"><i class="done" style="width:100%">Done, waiting for feedback</i></div></div>
+    <div class="phase"><b>Data and formula</b><div class="bar"><i style="width:30%">HF sync, calibration</i></div></div>
+    <div class="phase"><b>Blender models</b><div class="bar"><i style="width:22%">Only if needed</i></div></div>
+    <div class="phase"><b>Benchmark CLI</b><div class="bar"><i style="width:26%">Uploads, consensus</i></div></div>
+    <div class="phase"><b>Next.js move</b><div class="bar"><i style="width:18%">When data lands</i></div></div>
+    <p>The plain-HTML build is deliberate: fast to iterate on design. When the data pipeline exists, the same scenes move into Next.js with React Three Fiber.</p>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>Things to <em>look at</em> for your feedback</h2>
+  <ul class="check">
+    <li>Do the workstation and the card now read as the real products, while staying art?</li>
+    <li>Scroll through the two inside chapters. Is the pulse speed difference obvious?</li>
+    <li>Do the balloons work as models? Try the 16 / 8 / 4-bit buttons.</li>
+    <li>Forecast: pick RTX 5090 Laptop + Llama 3.3 70B at 8-bit. Are the storm card and its fixes clear?</li>
+    <li>Compare: which of Race, Forecast board and Speed map should be the default?</li>
+    <li>Community: does the dithered sky fit the rest of the site?</li>
+  </ul>
+</div></section>
+
+<footer class="band foot"><div class="wrap">
+  <p>Tokencast v0.2 · hardware drawn as art, not product renders · not affiliated with NVIDIA, Hugging Face or any model maker. three.js is MIT licensed (<code>vendor/three-LICENSE.txt</code>).</p>
+  <p><a href="../index.html">← Back to the site</a></p>
+</div></footer>
+
+<script>
+{
+const S=[
+ ['Arrival','Curtain lifts; camera drops onto the hill. One workstation floats.','linear-gradient(#4f9fdc,#dcefff)','day'],
+ ['The name','Token + forecast, explained.','linear-gradient(#4f9fdc,#dcefff)','day'],
+ ['The models','Hot-air balloons rise; precision shrinks them.','linear-gradient(#4f9fdc,#dcefff)','day · balloons'],
+ ['Clear','A small balloon tethered to the box.','linear-gradient(#4f9fdc,#dcefff)','day · balloon .5'],
+ ['Cloudy','The balloon grows; light rain.','linear-gradient(#8a9fb2,#d5dde4)','overcast · balloon .95'],
+ ['Storm','Huge balloon, rain and lightning.','linear-gradient(#252e38,#56616c)','storm · balloon 1.5'],
+ ['Inside the box','Workstation opens; slow pulses.','linear-gradient(#2b2f5c,#f29a6b)','dusk · exW'],
+ ['Inside the card','Card replaces it and opens; fast pulses.','linear-gradient(#2b2f5c,#f29a6b)','dusk · exG'],
+ ['Token rain','Words fall. 8 vs 80 tok/s demo.','linear-gradient(#04060a,#122016)','night · tokens'],
+ ['Forecast','The configurator.','linear-gradient(#04060a,#122016)','night'],
+ ['Compare','Card and box side by side.','linear-gradient(#04060a,#122016)','night · both'],
+ ['Community','Dithered sky ledger.','linear-gradient(#2f5fd0,#f3f6fd)','solid'],
+ ['Dawn','Sunrise and the closing call.','linear-gradient(#5aa6e0,#ffe8c4)','dawn']];
+document.getElementById('tl').innerHTML=S.map(([t,d,g,k],i)=>`<article class="tl"><i style="background:${g}"><span>${String(i).padStart(2,'0')}</span></i><div><b>${t}</b><p>${d}</p><small>${k}</small></div></article>`).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "tokencast-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm test -w @tokencast/core && npm test -w tokencast && node --test scripts/test/*.test.js supabase/test/*.test.mjs",
+    "sync": "node scripts/hf-sync.js",
+    "build:site": "node scripts/build-site.js",
+    "cli": "node packages/cli/bin/tokencast.js"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.2.17"
+  }
+}

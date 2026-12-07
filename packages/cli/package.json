@@ -1,0 +1,13 @@
+{
+  "name": "tokencast",
+  "version": "0.1.0",
+  "description": "How fast will AI models run on your machine? Forecast in seconds, then measure with Ollama.",
+  "type": "module",
+  "bin": { "tokencast": "bin/tokencast.js" },
+  "files": ["bin", "src"],
+  "engines": { "node": ">=18.17" },
+  "dependencies": { "@tokencast/core": "0.1.0" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "keywords": ["llm", "benchmark", "ollama", "gpu", "tokens per second"],
+  "license": "MIT"
+}

@@ -1,0 +1,5 @@
+node_modules/
+.tokencast/
+supabase/.temp/
+supabase/.branches/
+.env

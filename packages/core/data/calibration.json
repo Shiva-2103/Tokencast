@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "note": "Tuning knobs for the estimate. Raised or lowered as measured runs come in.",
+  "default": {
+    "bandwidthEfficiency": 0.7,
+    "overheadMs": 3,
+    "engineMemoryGB": 1.2,
+    "ramBandwidthGBs": 60,
+    "prefillEfficiency": 0.25
+  },
+  "engines": {
+    "llama.cpp": 1,
+    "ollama": 1,
+    "lmstudio": 1
+  },
+  "hardware": {}
+}
