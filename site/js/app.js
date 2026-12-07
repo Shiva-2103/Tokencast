@@ -229,8 +229,13 @@
     }
     return out.slice(0, 3);
   }
+  function runTps(h, mm, rr) {
+    const x = TC.live && TC.live.get(h.id, mm.id, st.q);
+    return x ? `<b class="meas" title="Measured by owners">${TC.fmt(x.median_tps)} t/s</b>` : `<b>${TC.fmt(rr.tps)} t/s</b>`;
+  }
   function render() {
     const h = TC.hw(st.hw), m = TC.model(st.md), ctx = TC.CTX[st.ctx], r = TC.estimate(h, m, st.q, ctx);
+    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, st.q) : null;
     $$('#catSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === st.cat));
     $$('#qSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === st.q));
     mdSel.value = st.md; ctxSel.value = st.ctx; hwSel.value = st.hw;
@@ -243,19 +248,21 @@
       const short = r.need - r.usable;
       $('#fcSpeed').innerHTML = `<div class="nogo"><span class="nogo-t">Won't load</span><span class="nogo-s">${esc(m.name)} needs <b>${gb(r.need)}</b>. ${esc(h.name)} has <b>${gb(r.usable)}</b>, so it's <b>${gb(short)}</b> short.</span></div>`;
     } else {
-      $('#fcSpeed').innerHTML = `<b class="mono">${TC.fmt(r.tps)}</b><span>tokens / second${r.state === 'cloud' ? '<br>slowed by spilling into RAM' : ''}</span>`;
+      $('#fcSpeed').innerHTML = `<b class="mono">${TC.fmt(meas ? meas.median_tps : r.tps)}</b><span>tokens / second${meas ? '<br>measured by owners' : r.state === 'cloud' ? '<br>slowed by spilling into RAM' : ''}</span>`;
     }
+    $('#fcSrc').innerHTML = !meas ? `<span class="src">Estimate</span><span>from the formula${TC.live && TC.live.status === 'ok' ? ', no owner runs yet' : ''}</span>`
+      : `<span class="src ${meas.verified ? 'ver' : 'meas'}">${meas.verified ? 'Verified' : 'Measured'}</span><span>median of ${meas.runs} run${meas.runs === 1 ? '' : 's'} on ${meas.devices} machine${meas.devices === 1 ? '' : 's'} · ${esc(meas.engine)} · forecast was ${TC.fmt(r.tps)}</span>`;
     const fx = fixes(h, m, r, ctx);
     $('#fcFix').innerHTML = fx.length ? `<div class="lbl" style="margin:0 0 8px">${r.state === 'storm' ? 'What would work' : 'Clear the skies'}</div>` + fx.map(o => `<button class="fix" data-act="${o.act}"><span class="wxicon">${ICON[o.wx]}</span><span>${esc(o.t)}</span><b>${esc(o.s)}</b></button>`).join('') : '';
-    $('#fcDots').innerHTML = r.state === 'storm' ? '' : speedDots(r.tps, 50, 5);
+    $('#fcDots').innerHTML = r.state === 'storm' ? '' : speedDots(meas ? meas.median_tps : r.tps, 50, 5);
     $('#fcMem').innerHTML = memDots(r.need, r.usable); $('#fcMem').className = 'memdots dk ' + r.state;
-    icon($('#fcBarIcon'), r.state); $('#fcBarT').textContent = `${h.name} · ${m.name}`; $('#fcBarS').textContent = r.state === 'storm' ? "won't load" : TC.fmt(r.tps) + ' tok/s';
+    icon($('#fcBarIcon'), r.state); $('#fcBarT').textContent = `${h.name} · ${m.name}`; $('#fcBarS').textContent = r.state === 'storm' ? "won't load" : TC.fmt(meas ? meas.median_tps : r.tps) + ' tok/s';
     $('#fcNeed').textContent = `Needs ${gb(r.need)}`; $('#fcHave').textContent = `${gb(r.usable)} available`;
     const ttft = r.state === 'storm' ? 'never starts' : r.ttft < 1 ? Math.round(r.ttft * 1000) + ' ms' : r.ttft.toFixed(1) + ' s';
     $('#fcKv').innerHTML = `<span>Model weights</span><b>${gb(r.weights)}</b><span>Conversation memory</span><b>${r.kv.toFixed(2)} GB</b><span>Memory road</span><b>${h.bw.toLocaleString('en-IN')} GB/s</b><span>Wait for first word</span><b>${ttft}</b><span>Rough price</span><b>${esc(h.price)}</b>`;
-    fcStream.reset(r.state === 'storm' ? 0 : r.tps);
+    fcStream.reset(r.state === 'storm' ? 0 : meas ? meas.median_tps : r.tps);
     const rows = TC.MODELS.map(mm => ({ mm, rr: TC.estimate(h, mm, st.q, ctx) })).sort((x, y) => (y.rr.state !== 'storm') - (x.rr.state !== 'storm') || x.mm.total - y.mm.total);
-    $('#runList').innerHTML = rows.map(({ mm, rr }) => `<li data-md="${mm.id}" class="${mm.id === st.md ? 'on' : ''}"><span class="wxicon">${ICON[rr.state]}</span><span>${esc(mm.name)}<small>${esc(mm.use)}</small></span>${rr.state === 'storm' ? '<b class="no">won\'t load</b>' : `<b>${TC.fmt(rr.tps)} t/s</b>`}</li>`).join('');
+    $('#runList').innerHTML = rows.map(({ mm, rr }) => `<li data-md="${mm.id}" class="${mm.id === st.md ? 'on' : ''}"><span class="wxicon">${ICON[rr.state]}</span><span>${esc(mm.name)}<small>${esc(mm.use)}</small></span>${rr.state === 'storm' ? '<b class="no">won\'t load</b>' : runTps(h, mm, rr)}</li>`).join('');
     try { localStorage.setItem('tc-forecast', JSON.stringify(st)); } catch (e) {}
   }
   $('#catSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.cat = b.dataset.cat; fillHw(); if (st.cat === 'workstation' && st.md === 'l8') st.md = 'o120'; render(); });
@@ -267,6 +274,11 @@
   ctxSel.addEventListener('input', () => { st.ctx = +ctxSel.value; render(); });
   $('#runList').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; st.md = li.dataset.md; render(); $('#fcResult').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); });
   fillHw(); render();
+  if (TC.live) TC.live.ready.then(l => {
+    if (l.status !== 'ok') return;
+    render();
+    if (l.setups) $('#liveNote').innerHTML = `<b>${l.setups}</b> setup${l.setups === 1 ? '' : 's'} measured by owners on <b>${l.machines}</b> machine type${l.machines === 1 ? '' : 's'} (dotted). Add yours: <code>npx tokencast bench --share</code>`;
+  });
   // phones: a slim result bar follows you while you change settings
   { let inSec = false, resVis = true; const bar = $('#fcBar');
     const upd = () => bar.classList.toggle('show', inSec && !resVis && innerWidth < 760);

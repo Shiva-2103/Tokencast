@@ -563,3 +563,11 @@ td small{display:block;color:#5a6890;font-size:12px}
   .hcard:not(.folded) .hbar{grid-template-columns:1fr 18px}
   .hcard:not(.folded) .hbar::before{content:"Try your own setup";font-size:14px;color:var(--ink2)}
 }
+
+/* live measured runs */
+.fc-src{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--nmute);margin:-4px 0 12px;min-height:22px}
+.fc-src .src{font:500 11px/1 "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase;padding:5px 8px;border-radius:99px;border:1px solid var(--nline);color:var(--nmute)}
+.fc-src .src.meas{border-color:transparent;background:rgba(242,165,22,.18);color:var(--mari2)}
+.fc-src .src.ver{border-color:transparent;background:var(--mari);color:#111}
+.runlist b.meas::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mari);margin-right:6px;vertical-align:2px}
+#liveNote code{font:500 12px "JetBrains Mono",monospace;background:rgba(255,255,255,.08);padding:2px 6px;border-radius:6px;white-space:nowrap}

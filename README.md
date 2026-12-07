@@ -91,6 +91,7 @@ Raw runs are private. Only the `submit-run` function can write them, and the web
 |---|---|
 | `runs` table | One row per shared bench. Stores a hash of the device key, never the key itself, and never the prompt or the answer. |
 | `setup_stats` view | Per machine + model + bits + engine: median tok/s, runs, devices, `verified`. Leaves out spilled runs and held outliers. |
+| `site/js/live.js` | The website reads `setup_stats` with the publishable key (safe to be public). Measured setups show their median and a Measured or Verified badge; everything else stays an Estimate. |
 | `submit-run` function | Validates the upload, rate-limits to 20 a day per machine, holds results more than 3× off the forecast. |
 
 ### Local (Docker Desktop needed)

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tokencast</title>
+<meta name="description" content="Tokencast is a weather forecast for AI hardware. Pick a laptop, desktop card or AI workstation, pick a model, and see how fast it will really run before you buy.">
+<meta name="theme-color" content="#4f9fdc">
+<meta property="og:title" content="Tokencast · know the speed before you spend">
+<meta property="og:description" content="A weather forecast for AI hardware. Clear skies when a model fits, clouds when it spills, a storm when it won't load.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="world" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="curtain" id="curtain" aria-hidden="true">
+  <div class="curtain-in">
+    <div class="curtain-logo">Tokencast</div>
+    <div class="curtain-sub">Today's forecast is loading</div>
+  </div>
+</div>
+
+<header class="top" id="top">
+  <a class="logo" href="#hero" aria-label="Tokencast home">Tokencast</a>
+  <nav class="topnav" aria-label="Sections">
+    <a href="#weather-clear">How it works</a><a href="#compare">Compare</a><a href="#forecast">Forecast</a>
+  </nav>
+  <a class="btn btn-ink" href="#forecast">Try it</a>
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+</header>
+
+<aside class="rail" aria-hidden="true" id="rail"></aside>
+<div class="wxbadge" id="wxbadge" aria-hidden="true"><span id="wxbadgeIcon"></span><span id="wxbadgeText">Clear</span></div>
+
+<div class="labels" id="labels" aria-hidden="true">
+  <svg id="leaders"></svg>
+  <div class="lab" data-a="w-mem" data-side="-1" data-dy="40"><b>Memory</b>The room. 128 GB here.</div>
+  <div class="lab" data-a="w-chip" data-side="1" data-dy="-70"><b>Chip</b>Does the maths</div>
+  <div class="lab" data-a="w-lanes" data-side="-1" data-dy="-60"><b>Memory road</b>273 GB/s. Sets the speed.</div>
+  <div class="lab" data-a="g-vram" data-side="-1" data-dy="30"><b>VRAM</b>32 GB, right beside the chip</div>
+  <div class="lab" data-a="g-die" data-side="1" data-dy="-40"><b>Chip</b>Does the maths</div>
+  <div class="lab lab-x" data-a="g-fins" data-side="1" data-dy="40"><b>Memory road</b>1,792 GB/s. Very fast.</div>
+</div>
+
+<main>
+
+<!-- 0 · HERO -->
+<section class="scene hero" id="hero" data-name="Start">
+  <div class="hero-copy">
+    <h1>Will it run?<br>How <em>fast?</em></h1>
+    <p>Pick a machine and an AI model. See the speed before you buy.</p>
+    <div class="hero-cta"><a class="btn btn-ink btn-lg" href="#forecast">Forecast my setup</a><a class="btn btn-glass btn-lg" href="#compare">Compare two</a></div>
+  </div>
+  <div class="hcard glass folded" id="hHero">
+    <button class="hbar" id="hBar" aria-expanded="false" aria-controls="hHero"><span class="wxicon" id="hBarIcon"></span><span class="hbar-t" id="hBarT"></span><b class="mono" id="hBarS"></b><span class="chev" aria-hidden="true">⌃</span></button>
+    <div class="hpick">
+      <label><span class="sr">Machine</span><select id="hHw"></select></label>
+      <label><span class="sr">Model</span><select id="hMd"></select></label>
+    </div>
+    <div class="hres"><span class="wxicon" id="hIcon"></span><div><div class="hspeed mono" id="hSpeed"></div><div class="hline" id="hLine"></div></div></div>
+    <div class="dots" id="hDots" aria-hidden="true"></div>
+    <div class="hstream mono" id="hStream" aria-hidden="true"></div>
+    <a class="btn btn-ink hgo" id="hGo" href="#forecast">See the full forecast</a>
+  </div>
+</section>
+
+<!-- 1 · CLEAR -->
+<section class="scene wx" id="weather-clear" data-name="Clear">
+  <div class="panel glass wxpanel clear">
+    <div class="wxhead"><span class="wxicon" data-wx="clear"></span><div><h2>Clear</h2><p>The model fits. It runs fast.</p></div></div>
+    <div class="example" data-ex="l5060,l8,4"></div>
+  </div>
+</section>
+
+<!-- 2 · CLOUDY -->
+<section class="scene wx" id="weather-cloud" data-name="Cloudy">
+  <div class="panel glass wxpanel cloud">
+    <div class="wxhead"><span class="wxicon" data-wx="cloud"></span><div><h2>Cloudy</h2><p>Too big for the card. It spills over and crawls.</p></div></div>
+    <div class="example" data-ex="l4060,q14,4"></div>
+  </div>
+</section>
+
+<!-- 3 · STORM -->
+<section class="scene wx" id="weather-storm" data-name="Storm">
+  <div class="panel glass wxpanel storm">
+    <div class="wxhead"><span class="wxicon" data-wx="storm"></span><div><h2>Storm</h2><p>Way too big. It won't start at all.</p></div></div>
+    <div class="example" data-ex="l5090,l70,8"></div>
+  </div>
+</section>
+
+<!-- 4 · WHY -->
+<section class="scene" id="why" data-name="Why">
+  <div class="panel glass ink whypanel">
+    <h2>Speed comes from <em>memory.</em></h2>
+    <p class="whyhint">Tap one to open it.</p>
+    <div class="mtabs" role="group" aria-label="Open a machine">
+      <button class="mtab" data-m="ws" aria-pressed="true"><b>AI workstation</b><span class="dots room" style="--n:16"></span><span class="mono">128 GB room · 273 GB/s road</span></button>
+      <button class="mtab" data-m="gpu" aria-pressed="false"><b>Gaming card</b><span class="dots room" style="--n:4"></span><span class="mono">32 GB room · 1,792 GB/s road</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · COMPARE -->
+<section class="scene duelsec" id="compare" data-name="Compare">
+  <div class="duel-wrap">
+    <div class="duel-head">
+      <h2>Fast box or <em>big box?</em></h2>
+    </div>
+    <div class="presets" id="presets" role="group" aria-label="Quick match-ups"></div>
+    <div class="pills">
+      <label class="mpill a"><span class="dot"></span><select id="duelA" aria-label="Machine A"></select></label>
+      <button class="swap" id="swapBtn" aria-label="Swap machines">⇄</button>
+      <label class="mpill b"><span class="dot"></span><select id="duelB" aria-label="Machine B"></select></label>
+    </div>
+    <div class="modelpick" id="cmpModels" role="group" aria-label="Model"></div>
+    <div class="card tg">
+      <div class="tgrid" id="tgrid"></div>
+      <p class="verdict" id="duelVerdict"></p>
+      <div class="tg-foot"><span class="fine" style="margin:0">Each dot is 2 tokens written in one second.</span><button class="btn btn-light" id="watchBtn" aria-expanded="false">Watch it write</button></div>
+      <div class="race-box" id="raceBox" hidden>
+        <div class="race" id="race"></div>
+        <div class="race-foot"><p id="raceResult"></p><button class="btn btn-light" id="raceAgain">Run again</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · FORECAST -->
+<section class="scene forecast" id="forecast" data-name="Forecast">
+  <div class="fc-wrap">
+    <div class="fc-head">
+      <h2>Your <em>forecast</em></h2>
+      <p>Pick a machine and a model. It updates as you go.</p>
+    </div>
+    <div class="fc-grid">
+      <div class="fc-controls card">
+        <div class="lbl">Machine type</div>
+        <div class="seg seg3" id="catSeg" role="group" aria-label="Machine type">
+          <button data-cat="laptop">Laptop</button><button data-cat="desktop">Desktop</button><button data-cat="workstation">Workstation</button>
+        </div>
+        <label class="lbl" for="hwSel">Machine</label>
+        <select id="hwSel"></select>
+        <label class="lbl" for="mdSel">Model</label>
+        <select id="mdSel"></select>
+        <div class="lbl">Precision <span class="hint">smaller = fits more, slightly less accurate</span></div>
+        <div class="seg seg3" id="qSeg" role="group" aria-label="Precision">
+          <button data-q="4">4-bit</button><button data-q="8">8-bit</button><button data-q="16">16-bit</button>
+        </div>
+        <label class="lbl" for="ctxSel">Conversation length <span class="ctxv mono" id="ctxv"></span></label>
+        <input type="range" id="ctxSel" min="0" max="5" step="1" value="2">
+      </div>
+
+      <div class="fc-result card" id="fcResult">
+        <div class="fc-top">
+          <span class="wxicon big" id="fcIcon"></span>
+          <div><div class="fc-wx" id="fcWx"></div><div class="fc-line" id="fcLine"></div></div>
+        </div>
+        <div class="fc-speed" id="fcSpeed"></div>
+        <div class="fc-src" id="fcSrc"></div>
+        <div class="dots dk" id="fcDots" aria-hidden="true"></div>
+        <div class="fc-stream mono" id="fcStream" aria-hidden="true"></div>
+        <div class="fc-fix" id="fcFix"></div>
+        <div class="memdots dk" id="fcMem" aria-hidden="true"></div>
+        <div class="memrow"><span id="fcNeed"></span><span id="fcHave"></span></div>
+        <div class="kv" id="fcKv"></div>
+        <button class="btn btn-ink share" id="shareBtn">Share this forecast</button>
+        <div class="toast" id="toast" role="status"></div>
+      </div>
+
+      <div class="fc-list card">
+        <div class="lbl" style="margin-top:0">Everything this machine can run</div>
+        <ol class="runlist" id="runList"></ol>
+      </div>
+    </div>
+    <p class="fine" id="liveNote">Estimates from a simple formula. Own one of these machines? Measure it: <code>npx tokencast bench --share</code></p>
+  </div>
+</section>
+
+<button class="fcbar" id="fcBar" aria-label="Back to your forecast result"><span class="wxicon" id="fcBarIcon"></span><span class="fcbar-t" id="fcBarT"></span><b class="mono" id="fcBarS"></b></button>
+
+<!-- 7 · CLOSE -->
+<section class="scene finale" id="finale" data-name="Your turn">
+  <div class="finale-copy">
+    <h2>Before you spend ₹50,000 or ₹5 lakh, spend <em>one minute here.</em></h2>
+    <a class="btn btn-ink btn-lg" href="#forecast">Forecast my setup</a>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <div>
+      <div class="logo">Tokencast</div>
+      <p><span class="mono">token</span> + <em>forecast</em>. AI writes in tokens; we forecast how many per second your next machine will write.</p>
+    </div>
+    <div class="foot-links"><a href="#weather-clear">How it works</a><a href="#compare">Compare</a><a href="#forecast">Forecast</a></div>
+    <p class="fine">v0.3 · estimates from a simple formula, measured runs shared by owners · hardware drawn as art · not affiliated with NVIDIA or any model maker. © 2026 Tokencast.</p>
+  </div>
+</footer>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/live.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
