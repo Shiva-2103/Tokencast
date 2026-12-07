@@ -193,4 +193,4 @@ const commands = { forecast, bench, history, config };
 if (has('--help') || has('-h') || cmd === 'help') help();
 else if (has('--version') || has('-v')) console.log(VERSION);
 else if (!commands[cmd]) { console.error(`Unknown command "${cmd}". Try: npx tokencast --help`); process.exitCode = 1; }
-else commands[cmd]().catch(e => { console.error(c.red('Error: ') + e.message); process.exitCode = 1; });
+else Promise.resolve().then(() => commands[cmd]()).catch(e => { console.error(c.red('Error: ') + e.message); process.exitCode = 1; });

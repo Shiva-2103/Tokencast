@@ -108,3 +108,18 @@ test('without an API url, sharing says it is off and keeps the run', async () =>
   assert.match(r.stdout, /isn't switched on yet/);
   assert.equal(readFileSync(join(home, 'runs.jsonl'), 'utf8').trim().split('\n').length, 1);
 });
+
+test('config set and show run without crashing', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const home = mkdtempSync(join(tmpdir(), 'tc-cfg-'));
+  const { fileURLToPath } = await import('node:url');
+  const bin = fileURLToPath(new URL('../bin/tokencast.js', import.meta.url));
+  const env = { ...process.env, TOKENCAST_HOME: home, NO_COLOR: '1' };
+  const set = execFileSync(process.execPath, [bin, 'config', 'set', 'api-url', 'https://example.supabase.co'], { env, encoding: 'utf8' });
+  assert.match(set, /api-url set to https:\/\/example\.supabase\.co/);
+  const show = execFileSync(process.execPath, [bin, 'config'], { env, encoding: 'utf8' });
+  assert.match(show, /example\.supabase\.co/);
+});

@@ -106,10 +106,10 @@ npm run cli -- bench --share          # measure and upload
 
 ```bash
 npx supabase login
-npx supabase link --project-ref <your-project-ref>
-npx supabase db push
+npx supabase link --project-ref <your-project-ref>   # the 20 letters after /project/, not the full URL
+npx supabase db push --remote
 npx supabase secrets set DEVICE_SALT=<any-long-random-text>
-npx supabase functions deploy submit-run
+npx supabase functions deploy submit-run --use-api
 npm run cli -- config set api-url https://<your-project-ref>.supabase.co
 ```
 
@@ -134,6 +134,8 @@ npm run cli -- config set api-url https://<your-project-ref>.supabase.co
 > - **Hugging Face blocked in the build sandbox:** the sync is tested with saved fixtures; run the real sync on your laptop with `HF_TOKEN`.
 > - **`qwen3:latest` not matched to a model:** Ollama reports 14.8B, so the match now takes the closest size within 15% instead of an exact round number.
 > - **Docker not available for database tests:** the migration is tested in PGlite, an in-memory Postgres, so `npm test` needs no Docker.
+> - **`db push` tried a local database:** newer Supabase CLIs default to the local stack; add `--remote` for the hosted project.
+> - **`Cannot find package '@tokencast/core'`:** `node_modules` came from another copy; delete it and run `npm install` again.
 > - **Formula drift:** core tests fail if the forecast drifts more than 25% from published DGX Spark and RTX 5090 numbers.
 {.is-danger}
 
