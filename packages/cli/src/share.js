@@ -1,10 +1,15 @@
 // Opt-in upload to the Tokencast results API (a Supabase Edge Function).
 // Sends numbers, hardware and engine versions only. Never prompts, answers or files.
 
-export const DEFAULT_API_URL = ''; // set when the hosted Supabase project goes live
+// The public Tokencast project. Uploads go to its submit-run function, which checks
+// every field; the address is not a secret.
+export const DEFAULT_API_URL = 'https://xhnagpzgycdiveuyyqrj.supabase.co';
 
+// TOKENCAST_API_URL (even empty) wins, then `config set api-url`, then the default.
+// The value "off" turns sharing off.
 export function apiUrl(cfg, env = process.env) {
-  return (env.TOKENCAST_API_URL || cfg.apiUrl || DEFAULT_API_URL || '').replace(/\/+$/, '');
+  const v = 'TOKENCAST_API_URL' in env ? env.TOKENCAST_API_URL : (cfg.apiUrl ?? DEFAULT_API_URL);
+  return v === 'off' ? '' : String(v || '').replace(/\/+$/, '');
 }
 
 /** The exact payload we upload. Kept in one place so it is easy to audit. */

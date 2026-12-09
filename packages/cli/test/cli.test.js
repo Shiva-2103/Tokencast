@@ -105,7 +105,7 @@ test('without an API url, sharing says it is off and keeps the run', async () =>
   const ol = await fakeOllama([]), home = mkdtempSync(join(tmpdir(), 'tc-'));
   const r = await run(['bench', '--share'], { OLLAMA_HOST: `127.0.0.1:${ol.address().port}`, TOKENCAST_HOME: home, TOKENCAST_API_URL: '' });
   ol.close();
-  assert.match(r.stdout, /isn't switched on yet/);
+  assert.match(r.stdout, /Sharing is turned off on this machine/);
   assert.equal(readFileSync(join(home, 'runs.jsonl'), 'utf8').trim().split('\n').length, 1);
 });
 
@@ -122,4 +122,13 @@ test('config set and show run without crashing', async () => {
   assert.match(set, /api-url set to https:\/\/example\.supabase\.co/);
   const show = execFileSync(process.execPath, [bin, 'config'], { env, encoding: 'utf8' });
   assert.match(show, /example\.supabase\.co/);
+});
+
+test('sharing goes to the public project by default, and "off" turns it off', async () => {
+  const { apiUrl, DEFAULT_API_URL } = await import('../src/share.js');
+  assert.match(DEFAULT_API_URL, /^https:\/\/[a-z]{20}\.supabase\.co$/);
+  assert.equal(apiUrl({}, {}), DEFAULT_API_URL);
+  assert.equal(apiUrl({ apiUrl: 'http://127.0.0.1:54321/' }, {}), 'http://127.0.0.1:54321');
+  assert.equal(apiUrl({ apiUrl: 'off' }, {}), '');
+  assert.equal(apiUrl({}, { TOKENCAST_API_URL: '' }), '');
 });

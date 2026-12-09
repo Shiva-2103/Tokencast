@@ -1,6 +1,6 @@
 // A tiny Ollama client. Ollama already measures speed for us: every reply carries
 // eval_count (tokens written) and eval_duration (nanoseconds), so tok/s = count / seconds.
-import { median, bitsFromQuant } from '@tokencast/core';
+import { median, bitsFromQuant } from '../core/index.js';
 
 export function ollamaBase(env = process.env) {
   let h = env.OLLAMA_HOST || '127.0.0.1:11434';

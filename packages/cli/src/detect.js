@@ -1,7 +1,7 @@
 // Find out what machine we are on: GPU name and memory (nvidia-smi), system RAM, OS.
 import { execFile } from 'node:child_process';
 import { totalmem, platform, release, arch } from 'node:os';
-import { matchHardware } from '@tokencast/core';
+import { matchHardware } from '../core/index.js';
 
 const run = (cmd, args) => new Promise(resolve =>
   execFile(cmd, args, { timeout: 6000, windowsHide: true }, (err, out) => resolve(err ? null : String(out))));

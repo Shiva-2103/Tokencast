@@ -1,20 +1,29 @@
 {
   "name": "tokencast",
   "version": "0.1.0",
-  "description": "How fast will AI models run on your machine? Forecast in seconds, then measure with Ollama.",
+  "description": "How fast will AI models run on your GPU? Forecast every model in seconds, measure with Ollama, and share to tokencast.",
+  "homepage": "https://github.com/Shiva-2103/tokencast#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Shiva-2103/tokencast.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/Shiva-2103/tokencast/issues"
+  },
+  "author": "Shiva Shanmugam",
   "type": "module",
   "bin": {
     "tokencast": "bin/tokencast.js"
   },
   "files": [
     "bin",
-    "src"
+    "src",
+    "core",
+    "README.md"
   ],
   "engines": {
     "node": ">=18.17"
-  },
-  "dependencies": {
-    "@tokencast/core": "0.1.0"
   },
   "scripts": {
     "test": "node --test test/*.test.js"
@@ -24,7 +33,10 @@
     "benchmark",
     "ollama",
     "gpu",
-    "tokens per second"
+    "tokens per second",
+    "local ai",
+    "nvidia",
+    "rtx"
   ],
   "license": "MIT"
 }

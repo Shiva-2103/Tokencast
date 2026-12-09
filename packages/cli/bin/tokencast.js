@@ -1,20 +1,18 @@
 #!/usr/bin/env node
 // tokencast: forecast and measure local AI model speed on your machine.
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { createInterface } from 'node:readline/promises';
-import { estimate, forecastAll, fmt, WEATHER, bitsFromQuant } from '@tokencast/core';
+import { estimate, forecastAll, fmt, WEATHER, bitsFromQuant } from '../core/index.js';
 import { detect } from '../src/detect.js';
 import { ollamaClient, benchModel, modelForTag } from '../src/ollama.js';
 import { loadConfig, saveConfig, appendRun, readRuns, home } from '../src/store.js';
 import { shareRun, apiUrl } from '../src/share.js';
 
-const require = createRequire(import.meta.url);
-const json = p => JSON.parse(readFileSync(require.resolve(p), 'utf8'));
-const HW = json('@tokencast/core/data/hardware.json').hardware;
-const MODELS = json('@tokencast/core/data/models.json').models;
-const CAL = json('@tokencast/core/data/calibration.json');
-const VERSION = json('../package.json').version;
+const json = f => JSON.parse(readFileSync(new URL(`../core/data/${f}`, import.meta.url), 'utf8'));
+const HW = json('hardware.json').hardware;
+const MODELS = json('models.json').models;
+const CAL = json('calibration.json');
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 // ---------- arguments ----------
 const argv = process.argv.slice(2);
@@ -166,8 +164,13 @@ async function bench() {
     for (const r of shareable) {
       const s = await shareRun(r, cfg);
       r.shared = s.ok;
-      if (s.ok) out(c.green(`  shared ${r.modelTag}`) + (s.stats ? c.dim(` · ${s.stats.devices} machine(s) measured this setup, median ${fmt(s.stats.median_tps)} tok/s`) : ''));
-      else if (s.reason === 'not-configured') { out(c.dim('  Sharing isn\'t switched on yet in this version. Your results are saved locally.')); break; }
+      if (s.ok) {
+        out(c.green(`  shared ${r.modelTag}`) + (s.stats ? c.dim(` · ${s.stats.devices} machine(s) measured this setup, median ${fmt(s.stats.median_tps)} tok/s`) : ''));
+        if (s.held) out(c.gold('  It\'s far from the forecast, so it\'s held for a quick look before it shows on the site.'));
+        else if (s.stats && !s.stats.verified) { const left = Math.max(1, 3 - (s.stats.devices || 0)); out(c.dim(`  ${left} more machine${left === 1 ? '' : 's'} on other networks will make it Verified. Ask a friend with the same GPU!`)); }
+        else if (s.stats && s.stats.verified) out(c.dim('  This setup is Verified: 3+ machines agree.'));
+      }
+      else if (s.reason === 'not-configured') { out(c.dim('  Sharing is turned off on this machine (config set api-url default turns it back on). Your results are saved locally.')); break; }
       else out(c.gold(`  could not share ${r.modelTag}: ${s.reason}`));
     }
   }
@@ -185,8 +188,12 @@ function history() {
 
 function config() {
   const cfg = loadConfig();
-  if (rest[0] === 'set' && rest[1] === 'api-url') { cfg.apiUrl = rest[2] || ''; saveConfig(cfg); return out(`api-url set to ${cfg.apiUrl || '(none)'}`); }
-  out(`  folder   ${home()}\n  api-url  ${apiUrl(cfg) || c.dim('(not set: sharing off)')}\n  device   ${cfg.deviceKey.slice(0, 8)}… ${c.dim('(random, groups your runs)')}`);
+  if (rest[0] === 'set' && rest[1] === 'api-url') {
+    if (!rest[2] || rest[2] === 'default') delete cfg.apiUrl; else cfg.apiUrl = rest[2];
+    saveConfig(cfg);
+    return out(`api-url set to ${apiUrl(cfg) || '(off: sharing disabled)'}`);
+  }
+  out(`  folder   ${home()}\n  api-url  ${apiUrl(cfg) || c.dim('(off: sharing disabled)')}\n  device   ${cfg.deviceKey.slice(0, 8)}… ${c.dim('(random, groups your runs)')}`);
 }
 
 const commands = { forecast, bench, history, config };

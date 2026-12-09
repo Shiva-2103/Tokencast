@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "note": "totalB, kvKBPerToken and architecture fields are refreshed by scripts/hf-sync.js. activeB for mixture-of-experts models is curated by hand.",
+  "models": [
+    {
+      "id": "l3b",
+      "name": "Llama 3.2 3B",
+      "hf": "meta-llama/Llama-3.2-3B-Instruct",
+      "totalB": 3.2,
+      "activeB": 3.2,
+      "kvKBPerToken": 114,
+      "native4bit": false,
+      "use": "Quick chat, phones",
+      "ollama": [
+        "llama3.2:3b"
+      ]
+    },
+    {
+      "id": "l8",
+      "name": "Llama 3.1 8B",
+      "hf": "meta-llama/Llama-3.1-8B-Instruct",
+      "totalB": 8,
+      "activeB": 8,
+      "kvKBPerToken": 131,
+      "native4bit": false,
+      "use": "Everyday assistant",
+      "ollama": [
+        "llama3.1:8b",
+        "llama3:8b"
+      ]
+    },
+    {
+      "id": "g12",
+      "name": "Gemma 3 12B",
+      "hf": "google/gemma-3-12b-it",
+      "totalB": 12.2,
+      "activeB": 12.2,
+      "kvKBPerToken": 393,
+      "native4bit": false,
+      "use": "Writing, images",
+      "ollama": [
+        "gemma3:12b"
+      ]
+    },
+    {
+      "id": "q14",
+      "name": "Qwen3 14B",
+      "hf": "Qwen/Qwen3-14B",
+      "totalB": 14.8,
+      "activeB": 14.8,
+      "kvKBPerToken": 164,
+      "native4bit": false,
+      "use": "Reasoning",
+      "ollama": [
+        "qwen3:14b"
+      ]
+    },
+    {
+      "id": "o20",
+      "name": "gpt-oss-20b",
+      "hf": "openai/gpt-oss-20b",
+      "totalB": 21,
+      "activeB": 3.6,
+      "kvKBPerToken": 49,
+      "native4bit": true,
+      "use": "Fast reasoning (MoE)",
+      "ollama": [
+        "gpt-oss:20b"
+      ]
+    },
+    {
+      "id": "m24",
+      "name": "Mistral Small 24B",
+      "hf": "mistralai/Mistral-Small-24B-Instruct-2501",
+      "totalB": 23.6,
+      "activeB": 23.6,
+      "kvKBPerToken": 164,
+      "native4bit": false,
+      "use": "Balanced",
+      "ollama": [
+        "mistral-small:24b",
+        "mistral-small3.1:24b"
+      ]
+    },
+    {
+      "id": "g27",
+      "name": "Gemma 3 27B",
+      "hf": "google/gemma-3-27b-it",
+      "totalB": 27,
+      "activeB": 27,
+      "kvKBPerToken": 508,
+      "native4bit": false,
+      "use": "High quality",
+      "ollama": [
+        "gemma3:27b"
+      ]
+    },
+    {
+      "id": "q30",
+      "name": "Qwen3 30B-A3B",
+      "hf": "Qwen/Qwen3-30B-A3B",
+      "totalB": 30.5,
+      "activeB": 3.3,
+      "kvKBPerToken": 98,
+      "native4bit": false,
+      "use": "Coding (MoE)",
+      "ollama": [
+        "qwen3:30b-a3b",
+        "qwen3:30b"
+      ]
+    },
+    {
+      "id": "q32",
+      "name": "Qwen3 32B",
+      "hf": "Qwen/Qwen3-32B",
+      "totalB": 32.8,
+      "activeB": 32.8,
+      "kvKBPerToken": 262,
+      "native4bit": false,
+      "use": "Deep reasoning",
+      "ollama": [
+        "qwen3:32b"
+      ]
+    },
+    {
+      "id": "l70",
+      "name": "Llama 3.3 70B",
+      "hf": "meta-llama/Llama-3.3-70B-Instruct",
+      "totalB": 70.6,
+      "activeB": 70.6,
+      "kvKBPerToken": 328,
+      "native4bit": false,
+      "use": "Near frontier",
+      "ollama": [
+        "llama3.3:70b"
+      ]
+    },
+    {
+      "id": "o120",
+      "name": "gpt-oss-120b",
+      "hf": "openai/gpt-oss-120b",
+      "totalB": 117,
+      "activeB": 5.1,
+      "kvKBPerToken": 74,
+      "native4bit": true,
+      "use": "Big brain (MoE)",
+      "ollama": [
+        "gpt-oss:120b"
+      ]
+    },
+    {
+      "id": "q235",
+      "name": "Qwen3 235B-A22B",
+      "hf": "Qwen/Qwen3-235B-A22B",
+      "totalB": 235,
+      "activeB": 22,
+      "kvKBPerToken": 192,
+      "native4bit": false,
+      "use": "Frontier-class (MoE)",
+      "ollama": [
+        "qwen3:235b"
+      ]
+    }
+  ]
+}
