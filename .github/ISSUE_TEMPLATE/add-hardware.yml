@@ -1,0 +1,24 @@
+name: Add a machine
+description: A laptop GPU, desktop card or AI workstation Tokencast should know about.
+labels: [hardware]
+body:
+  - type: input
+    id: name
+    attributes: { label: Name, description: "As nvidia-smi prints it, e.g. NVIDIA GeForce RTX 5070 Ti" }
+    validations: { required: true }
+  - type: dropdown
+    id: category
+    attributes: { label: Type, options: [Laptop, Desktop card, AI workstation, Cloud / datacenter] }
+    validations: { required: true }
+  - type: input
+    id: memory
+    attributes: { label: GPU memory (GB) }
+    validations: { required: true }
+  - type: input
+    id: bandwidth
+    attributes: { label: Memory bandwidth (GB/s) }
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes: { label: Source for the specs, description: Link to the maker's spec page }
+    validations: { required: true }

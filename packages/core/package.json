@@ -7,7 +7,12 @@
     ".": "./src/index.js",
     "./data/*": "./data/*"
   },
-  "files": ["src", "data"],
-  "scripts": { "test": "node --test test/*.test.js" },
+  "files": [
+    "src",
+    "data"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
   "license": "MIT"
 }

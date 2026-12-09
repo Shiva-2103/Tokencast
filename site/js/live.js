@@ -1,5 +1,6 @@
-/* Live owner runs from Supabase. Reads only the public setup_stats summary
-   (median per machine + model + precision + engine). The publishable key is
+/* Live owner runs. Reads only the public setup_stats summary, through the cached
+   /api/stats on the live site, or straight from Supabase when that isn't there.
+   The summary is the median per machine + model + precision + engine. The publishable key is
    meant to be public: the database only lets it read that summary. */
 (function (TC) {
   var SUPABASE_URL = 'https://xhnagpzgycdiveuyyqrj.supabase.co';
@@ -17,13 +18,23 @@
     if (!window.fetch) { live.status = 'off'; return Promise.resolve(live); }
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-    return fetch(SUPABASE_URL + '/rest/v1/setup_stats?select=' + COLS, {
-      headers: { apikey: PUBLISHABLE_KEY, Accept: 'application/json' },
-      signal: ctl ? ctl.signal : undefined
-    }).then(function (r) {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
-    }).then(function (rows) {
+    var opts = { signal: ctl ? ctl.signal : undefined };
+    var direct = function () {
+      return fetch(SUPABASE_URL + '/rest/v1/setup_stats?select=' + COLS, {
+        headers: { apikey: PUBLISHABLE_KEY, Accept: 'application/json' }, signal: opts.signal
+      }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    };
+    // On the live site /api/stats is a cached copy (Cloudflare Pages Function).
+    // Locally it doesn't exist, so fall back to Supabase directly.
+    var cached = /^https?:$/.test(location.protocol)
+      ? fetch('/api/stats', opts).then(function (r) {
+          var t = r.headers.get('content-type') || '';
+          if (!r.ok || t.indexOf('json') < 0) throw new Error('no cache');
+          return r.json();
+        })
+      : Promise.reject(new Error('no cache'));
+    return cached.catch(direct).then(function (rows) {
+      if (!Array.isArray(rows)) throw new Error('bad data');
       clearTimeout(timer);
       var devices = {};
       rows.forEach(function (x) {

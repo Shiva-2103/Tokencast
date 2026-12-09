@@ -1,0 +1,14 @@
+name: Add a model
+description: An open model Tokencast should forecast and measure.
+labels: [model]
+body:
+  - type: input
+    id: hf
+    attributes: { label: Hugging Face repo, description: "e.g. Qwen/Qwen3-14B" }
+    validations: { required: true }
+  - type: input
+    id: tags
+    attributes: { label: Ollama tags, description: "e.g. qwen3:14b" }
+  - type: textarea
+    id: why
+    attributes: { label: Why it's worth adding, description: Popular? New? Good at something? }

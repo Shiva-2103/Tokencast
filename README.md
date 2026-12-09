@@ -48,7 +48,7 @@ Needs **Node.js 18.17 or newer** (check with `node -v`).
 ```bash
 cd tokencast
 npm install          # links the core into the CLI, installs the test database
-npm test             # 27 tests: formula, CLI, Hugging Face sync, database
+npm test             # formula, CLI, Hugging Face sync, database, upload checks, site cache
 ```
 
 ### Try the CLI
@@ -77,22 +77,46 @@ npm run sync -- --discover           # list popular new models worth adding
 ### Rebuild the website numbers
 
 ```bash
-npm run build:site     # regenerates site/js/data.js from packages/core
+npm run build:site     # regenerates site/js/data.js and the server's copy of the formula
 cd site && npx serve   # or open site/index.html
 ```
 
 ---
 
-## ***Database (Supabase)***
+## ***Architecture***
 
-Raw runs are private. Only the `submit-run` function can write them, and the website reads only the `setup_stats` summary.
+Everything runs on free plans: Supabase for the database and the upload function, Cloudflare Pages for the website, GitHub Actions for tests and the keep-alive ping.
+
+| Step | Where | What happens |
+|---|---|---|
+| 1. Measure | User's machine | `npx tokencast bench` times the local engine (Ollama today). Nothing leaves the machine unless the user says yes. |
+| 2. Upload | Supabase Edge Function `submit-run` | Checks every field, works out the hardware from the GPU name itself, computes its own forecast and holds results more than 3× off it. Limits: 20 runs a day per machine, 40 per network. |
+| 3. Store | Supabase `runs` table | Private (Row Level Security, no public policies). Keeps salted hashes of the device key and network, never the IP, prompt or answer. |
+| 4. Summarise | `setup_stats` view | Median per machine + model + precision + engine. **Verified** = 3+ machines on 3+ networks within ±15% of the median. Spilled runs and held outliers are left out. |
+| 5. Serve | Cloudflare Pages Function `/api/stats` | Caches the summary for 5 minutes, so visitors don't hit Supabase directly. |
+| 6. Show | `site/js/live.js` | Reads `/api/stats` (or Supabase directly when run locally). Measured setups show their median with a Measured or Verified badge. |
+
+> The keys in the website and the CLI are the Supabase **publishable** key, which can only read `setup_stats`. The service role key and `DEVICE_SALT` exist only as Supabase secrets. See `SECURITY.md`.
+
+### Free-plan limits to watch
+
+| Service | Limit | How Tokencast stays inside it |
+|---|---|---|
+| Supabase | Project pauses after 7 days without database activity | `.github/workflows/keep-alive.yml` reads the summary every 3 days. |
+| Supabase | 5 GB egress, 500 MB database, 500,000 function calls a month | Site reads go through the 5-minute cache; one shared run is about 1 KB. |
+| Cloudflare Pages | 500 builds a month; Functions share the Workers free quota of 100,000 requests a day | One build per push; if the quota runs out the site still works and shows estimates. |
+| GitHub Actions | Scheduled workflows stop after 60 days without repository activity | Any commit restarts them; re-enable from the Actions tab if needed. |
+
+---
+
+## ***Database (Supabase)***
 
 | Object | Purpose |
 |---|---|
-| `runs` table | One row per shared bench. Stores a hash of the device key, never the key itself, and never the prompt or the answer. |
-| `setup_stats` view | Per machine + model + bits + engine: median tok/s, runs, devices, `verified`. Leaves out spilled runs and held outliers. |
-| `site/js/live.js` | The website reads `setup_stats` with the publishable key (safe to be public). Measured setups show their median and a Measured or Verified badge; everything else stays an Estimate. |
-| `submit-run` function | Validates the upload, rate-limits to 20 a day per machine, holds results more than 3× off the forecast. |
+| `runs` table | One row per shared bench. Private. |
+| `setup_stats` view | The public summary the website shows. |
+| `submit-run` function | The only way in. Uses `supabase/functions/_shared/forecast.js`, generated from `packages/core` by `npm run build:site`. |
+| Migrations | `20261208000000_runs.sql` creates everything; `20261208120000_hardening.sql` adds network hashes and the stricter Verified rule. |
 
 ### Local (Docker Desktop needed)
 
@@ -114,7 +138,25 @@ npx supabase functions deploy submit-run --use-api
 npm run cli -- config set api-url https://<your-project-ref>.supabase.co
 ```
 
+### After pulling new changes
+
+```bash
+npx supabase db push --remote                       # applies any new migration
+npx supabase functions deploy submit-run --use-api  # redeploys the upload function
+```
+
 > Sharing always asks **"Share with Tokencast? (y/N)"** first. `--share` says yes in advance, `--no-share` says no. Runs with a pretend `--gpu` are never uploaded.
+
+---
+
+## ***Website (Cloudflare Pages)***
+
+1. Cloudflare dashboard → **Workers & Pages** → Create → Pages → **Connect to Git** → pick this repository.
+2. Framework preset **None**, build command **empty**, root directory **`site`**, build output directory **`.`**
+3. Deploy. The site is at `https://<project>.pages.dev`; `site/functions/api/stats.js` becomes `/api/stats` automatically.
+4. Optional: Custom domains → add your own domain.
+
+> Every push to `main` redeploys the site. `site/_headers` adds basic security headers.
 
 ---
 
@@ -123,7 +165,7 @@ npm run cli -- config set api-url https://<your-project-ref>.supabase.co
 | Item | Notes |
 |---|---|
 | Publish `npx tokencast` | `npm publish -w @tokencast/core` then `-w tokencast`, from your npm account. |
-| Website reads `setup_stats` | Swap the sample ledger for live medians and badges. |
+| Cloud GPUs | Add T4, L4, A10G, L40S, A100, H100 and RTX 3090 to `hardware.json`, and a Cloud tab on the site. |
 | llama.cpp, then LM Studio | Same `benchModel` shape; llama-server and LM Studio both give timing data. |
 | Calibration | When a setup has enough runs, fit its `bandwidthEfficiency` into `calibration.json`. |
 | Macs, pipx | Later. |
@@ -137,6 +179,7 @@ npm run cli -- config set api-url https://<your-project-ref>.supabase.co
 > - **Docker not available for database tests:** the migration is tested in PGlite, an in-memory Postgres, so `npm test` needs no Docker.
 > - **`db push` tried a local database:** newer Supabase CLIs default to the local stack; add `--remote` for the hosted project.
 > - **`Cannot find package '@tokencast/core'`:** `node_modules` came from another copy; delete it and run `npm install` again.
+> - **Anyone can upload, so nothing the client says is trusted:** the server re-derives the hardware, checks the model family and uses its own forecast for outliers; Verified needs 3 networks, not just 3 device keys.
 > - **Formula drift:** core tests fail if the forecast drifts more than 25% from published DGX Spark and RTX 5090 numbers.
 {.is-danger}
 

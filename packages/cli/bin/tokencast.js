@@ -159,7 +159,7 @@ async function bench() {
   let doShare = false;
   if (has('--share')) doShare = true;
   else if (!has('--no-share') && !asJson && shareable.length) {
-    out(c.dim(`\nSharing sends only these numbers, your GPU, driver and engine version. Never prompts or files.`));
+    out(c.dim(`\nSharing sends only these numbers, your GPU, driver and engine version. Never prompts or files.\nShared numbers are published on tokencast as open data (CC BY 4.0).`));
     doShare = await ask(`Share ${shareable.length === 1 ? 'this result' : `these ${shareable.length} results`} with Tokencast? (y/N) `);
   }
   if (doShare) {
