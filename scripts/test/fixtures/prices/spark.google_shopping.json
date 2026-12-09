@@ -1,0 +1,44 @@
+{
+ "shopping_results": [
+  {
+   "title": "NVIDIA DGX Spark 4TB Desktop AI Supercomputer",
+   "extracted_price": 800049,
+   "source": "Robu.in"
+  },
+  {
+   "title": "NVIDIA DGX Spark AI Supercomputer",
+   "extracted_price": 789799,
+   "source": "Amazon.in"
+  },
+  {
+   "title": "NVIDIA DGX Spark",
+   "extracted_price": 690000,
+   "source": "ANT PC"
+  },
+  {
+   "title": "NVIDIA DGX Spark 2 Pack with Cable Bundle",
+   "extracted_price": 1590000,
+   "source": "Amazon.in"
+  },
+  {
+   "title": "NVIDIA DGX Spark AI Supercomputer",
+   "extracted_price": 825142.49,
+   "source": "Microless.com"
+  },
+  {
+   "title": "NVIDIA DGX Spark Dual Cluster Kit \u2013 2\u00d7 DGX Spark GB10",
+   "extracted_price": 1499990,
+   "source": "gamingicons.in"
+  },
+  {
+   "title": "NVIDIA DGX Spark 2 TB NVMe 128 GB",
+   "extracted_price": 761587,
+   "source": "ubuy.co.in"
+  },
+  {
+   "title": "NVIDIA DGX Spark Founders Edition",
+   "extracted_price": 708000,
+   "source": "TechCureindia"
+  }
+ ]
+}

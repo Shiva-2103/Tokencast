@@ -231,11 +231,21 @@
   }
   function runTps(h, mm, rr) {
     const x = TC.live && TC.live.get(h.id, mm.id, st.q);
-    return x ? `<b class="meas" title="Measured by owners">${TC.fmt(x.median_tps)} t/s</b>` : `<b>${TC.fmt(rr.tps)} t/s</b>`;
+    if (x) return `<b class="meas" title="Measured by owners">${TC.fmt(x.median_tps)} t/s</b>`;
+    const y = TC.live && TC.live.getReported(h.id, mm.id, st.q);
+    return y ? `<b class="rep" title="Reported by owners">${TC.fmt(y.median_tps)} t/s</b>` : `<b>${TC.fmt(rr.tps)} t/s</b>`;
+  }
+  function priceRow(h) {
+    const p = TC.PRICES && TC.PRICES[h.id];
+    if (!p) return `<span>Rough price</span><b>${esc(h.price)}<small>rough guide</small></b>`;
+    const d = p.checked ? `${Number(p.checked.slice(8))} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(p.checked.slice(5, 7)) - 1]}` : '';
+    return `<span>Price in India</span><b>from ${TC.inr(p.low)}<small>typical ${TC.inr(p.typical)} · ${p.listings} listings · ${esc(d)}</small></b>`;
   }
   function render() {
     const h = TC.hw(st.hw), m = TC.model(st.md), ctx = TC.CTX[st.ctx], r = TC.estimate(h, m, st.q, ctx);
     const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, st.q) : null;
+    const rep = !meas && r.state !== 'storm' && TC.live ? TC.live.getReported(h.id, m.id, st.q) : null;
+    const best = meas || rep, at4k = () => TC.fmt(TC.estimate(h, m, st.q, 4096).tps);
     $$('#catSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === st.cat));
     $$('#qSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === st.q));
     mdSel.value = st.md; ctxSel.value = st.ctx; hwSel.value = st.hw;
@@ -248,19 +258,24 @@
       const short = r.need - r.usable;
       $('#fcSpeed').innerHTML = `<div class="nogo"><span class="nogo-t">Won't load</span><span class="nogo-s">${esc(m.name)} needs <b>${gb(r.need)}</b>. ${esc(h.name)} has <b>${gb(r.usable)}</b>, so it's <b>${gb(short)}</b> short.</span></div>`;
     } else {
-      $('#fcSpeed').innerHTML = `<b class="mono">${TC.fmt(meas ? meas.median_tps : r.tps)}</b><span>tokens / second${meas ? '<br>measured by owners' : r.state === 'cloud' ? '<br>slowed by spilling into RAM' : ''}</span>`;
+      $('#fcSpeed').innerHTML = `<b class="mono">${TC.fmt(best ? best.median_tps : r.tps)}</b><span>tokens / second${meas ? '<br>measured by owners' : rep ? '<br>reported by owners' : r.state === 'cloud' ? '<br>slowed by spilling into RAM' : ''}</span>`;
     }
-    $('#fcSrc').innerHTML = !meas ? `<span class="src">Estimate</span><span>from the formula${TC.live && TC.live.status === 'ok' ? ', no owner runs yet' : ''}</span>`
-      : `<span class="src ${meas.verified ? 'ver' : 'meas'}">${meas.verified ? 'Verified' : 'Measured'}</span><span>median of ${meas.runs} run${meas.runs === 1 ? '' : 's'} on ${meas.devices} machine${meas.devices === 1 ? '' : 's'} · ${esc(meas.engine)} · forecast was ${TC.fmt(r.tps)}</span>`;
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const addLink = r.state === 'storm' ? '' : `<a class="addrun" href="#contribute">Own one? Add your run</a>`;
+    $('#fcSrc').innerHTML = meas
+      ? `<span class="src ${meas.verified ? 'ver' : 'meas'}">${meas.verified ? 'Verified' : 'Measured'}</span><span>median of ${plural(meas.runs, 'run')} on ${plural(meas.devices, 'machine')} · ${esc(meas.engine)} · forecast at 4K was ${at4k()}</span>`
+      : rep
+        ? `<span class="src rep">Reported</span><span>median of ${plural(rep.runs, 'reported run')}, not yet measured with the CLI · forecast at 4K was ${at4k()}</span>${addLink}`
+        : `<span class="src">Estimate</span><span>from the formula${TC.live && TC.live.status === 'ok' ? ', no owner runs yet' : ''}</span>${addLink}`;
     const fx = fixes(h, m, r, ctx);
     $('#fcFix').innerHTML = fx.length ? `<div class="lbl" style="margin:0 0 8px">${r.state === 'storm' ? 'What would work' : 'Clear the skies'}</div>` + fx.map(o => `<button class="fix" data-act="${o.act}"><span class="wxicon">${ICON[o.wx]}</span><span>${esc(o.t)}</span><b>${esc(o.s)}</b></button>`).join('') : '';
-    $('#fcDots').innerHTML = r.state === 'storm' ? '' : speedDots(meas ? meas.median_tps : r.tps, 50, 5);
+    $('#fcDots').innerHTML = r.state === 'storm' ? '' : speedDots(best ? best.median_tps : r.tps, 50, 5);
     $('#fcMem').innerHTML = memDots(r.need, r.usable); $('#fcMem').className = 'memdots dk ' + r.state;
-    icon($('#fcBarIcon'), r.state); $('#fcBarT').textContent = `${h.name} · ${m.name}`; $('#fcBarS').textContent = r.state === 'storm' ? "won't load" : TC.fmt(meas ? meas.median_tps : r.tps) + ' tok/s';
+    icon($('#fcBarIcon'), r.state); $('#fcBarT').textContent = `${h.name} · ${m.name}`; $('#fcBarS').textContent = r.state === 'storm' ? "won't load" : TC.fmt(best ? best.median_tps : r.tps) + ' tok/s';
     $('#fcNeed').textContent = `Needs ${gb(r.need)}`; $('#fcHave').textContent = `${gb(r.usable)} available`;
     const ttft = r.state === 'storm' ? 'never starts' : r.ttft < 1 ? Math.round(r.ttft * 1000) + ' ms' : r.ttft.toFixed(1) + ' s';
-    $('#fcKv').innerHTML = `<span>Model weights</span><b>${gb(r.weights)}</b><span>Conversation memory</span><b>${r.kv.toFixed(2)} GB</b><span>Memory road</span><b>${h.bw.toLocaleString('en-IN')} GB/s</b><span>Wait for first word</span><b>${ttft}</b><span>Rough price</span><b>${esc(h.price)}</b>`;
-    fcStream.reset(r.state === 'storm' ? 0 : meas ? meas.median_tps : r.tps);
+    $('#fcKv').innerHTML = `<span>Model weights</span><b>${gb(r.weights)}</b><span>Conversation memory</span><b>${r.kv.toFixed(2)} GB</b><span>Memory road</span><b>${h.bw.toLocaleString('en-IN')} GB/s</b><span>Wait for first word</span><b>${ttft}</b>${priceRow(h)}`;
+    fcStream.reset(r.state === 'storm' ? 0 : best ? best.median_tps : r.tps);
     const rows = TC.MODELS.map(mm => ({ mm, rr: TC.estimate(h, mm, st.q, ctx) })).sort((x, y) => (y.rr.state !== 'storm') - (x.rr.state !== 'storm') || x.mm.total - y.mm.total);
     $('#runList').innerHTML = rows.map(({ mm, rr }) => `<li data-md="${mm.id}" class="${mm.id === st.md ? 'on' : ''}"><span class="wxicon">${ICON[rr.state]}</span><span>${esc(mm.name)}<small>${esc(mm.use)}</small></span>${rr.state === 'storm' ? '<b class="no">won\'t load</b>' : runTps(h, mm, rr)}</li>`).join('');
     try { localStorage.setItem('tc-forecast', JSON.stringify(st)); } catch (e) {}
@@ -273,12 +288,21 @@
   mdSel.addEventListener('change', () => { st.md = mdSel.value; render(); });
   ctxSel.addEventListener('input', () => { st.ctx = +ctxSel.value; render(); });
   $('#runList').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; st.md = li.dataset.md; render(); $('#fcResult').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); });
+  // A shared link (?hw=l5060&md=l8&q=4&ctx=8192#forecast) opens on that forecast.
+  { const qs = new URLSearchParams(location.search);
+    const h = qs.get('hw') && TC.hw(qs.get('hw')), m = qs.get('md') && TC.model(qs.get('md'));
+    if (h) { st.hw = h.id; st.cat = h.cat; }
+    if (m) st.md = m.id;
+    const q = +qs.get('q'); if ([4, 8, 16].includes(q)) st.q = q;
+    const c = TC.CTX.indexOf(+qs.get('ctx')); if (c >= 0) st.ctx = c; }
   fillHw(); render();
-  if (TC.live) TC.live.ready.then(l => {
-    if (l.status !== 'ok') return;
+  const onLive = () => {
+    const l = TC.live; if (!l || l.status !== 'ok') return;
     render();
-    if (l.setups) $('#liveNote').innerHTML = `<b>${l.setups}</b> setup${l.setups === 1 ? '' : 's'} measured by owners on <b>${l.machines}</b> machine type${l.machines === 1 ? '' : 's'} (dotted). Add yours: <code>npx tokencast bench --share</code>`;
-  });
+    if (l.setups || l.reported) $('#liveNote').innerHTML = `<b>${l.setups}</b> setup${l.setups === 1 ? '' : 's'} measured and <b>${l.reported}</b> reported by owners, on <b>${l.machines}</b> machine type${l.machines === 1 ? '' : 's'}. <a href="#contribute">Add yours</a>`;
+  };
+  if (TC.live) TC.live.ready.then(onLive);
+  document.addEventListener('tc:live', onLive);
   // phones: a slim result bar follows you while you change settings
   { let inSec = false, resVis = true; const bar = $('#fcBar');
     const upd = () => bar.classList.toggle('show', inSec && !resVis && innerWidth < 760);
@@ -287,12 +311,44 @@
     bar.addEventListener('click', () => $('#fcResult').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })); }
 
   const toast = msg => { const t = $('#toast'); t.textContent = msg; clearTimeout(toast.t); toast.t = setTimeout(() => t.textContent = '', 3200); };
-  $('#shareBtn').addEventListener('click', async () => {
+  /* ---------- share: the phone's share sheet, or X / WhatsApp / LinkedIn / copy on desktop ---------- */
+  // A shared link opens the forecast on the same machine, model, precision and length.
+  const shareUrl = () => {
+    const u = new URL(location.href.split('#')[0].split('?')[0]);
+    u.search = new URLSearchParams({ hw: st.hw, md: st.md, q: st.q, ctx: TC.CTX[st.ctx] }).toString();
+    u.hash = 'forecast';
+    return u.toString();
+  };
+  const shareText = () => {
     const h = TC.hw(st.hw), m = TC.model(st.md), r = TC.estimate(h, m, st.q, TC.CTX[st.ctx]);
-    const text = `Tokencast forecast: ${m.name} (${st.q}-bit) on ${h.name} → ${r.state === 'storm' ? "storm, won't load" : TC.fmt(r.tps) + ' tok/s, ' + TC.WEATHER[r.state].title.toLowerCase()}.`;
-    try { if (navigator.share) { await navigator.share({ title: 'Tokencast', text, url: location.href.split('#')[0] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(text + ' ' + location.href.split('#')[0]); toast('Copied. Paste it anywhere.'); } catch (e) { toast('Take a screenshot of this card to share it.'); }
+    const meas = TC.live && TC.live.get(h.id, m.id, st.q);
+    if (r.state === 'storm') return `${m.name} won't load on the ${h.name}. Tokencast checks before you spend:`;
+    const speed = meas ? `${TC.fmt(meas.median_tps)} tokens/sec, measured by owners` : `about ${TC.fmt(r.tps)} tokens/sec`;
+    const fit = r.state === 'clear' ? 'fits in memory' : 'spills into RAM';
+    return `${h.name} runs ${m.name} (${st.q}-bit) at ${speed}, ${fit}. Forecast your machine before you buy:`;
+  };
+  const menu = $('#shareMenu'), shareBtn = $('#shareBtn');
+  const closeMenu = () => { menu.hidden = true; shareBtn.setAttribute('aria-expanded', 'false'); };
+  shareBtn.addEventListener('click', async () => {
+    const text = shareText(), url = shareUrl();
+    const phone = matchMedia('(pointer: coarse)').matches;
+    if (phone && navigator.share) {
+      try { await navigator.share({ title: 'Tokencast', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    $('#shX').href = 'https://twitter.com/intent/tweet?' + new URLSearchParams({ text, url });
+    $('#shWa').href = 'https://wa.me/?' + new URLSearchParams({ text: `${text} ${url}` });
+    $('#shLi').href = 'https://www.linkedin.com/sharing/share-offsite/?' + new URLSearchParams({ url });
+    const open = menu.hidden; menu.hidden = !open; shareBtn.setAttribute('aria-expanded', String(open));
+    if (open) $('#shX').focus();
   });
+  $('#shCopy').addEventListener('click', async () => {
+    closeMenu();
+    try { await navigator.clipboard.writeText(`${shareText()} ${shareUrl()}`); toast('Link copied. Paste it anywhere.'); }
+    catch (e) { toast('Copy failed. Take a screenshot of this card instead.'); }
+  });
+  menu.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('#shareMenu, #shareBtn')) closeMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { closeMenu(); shareBtn.focus(); } });
 
   /* ---------- compare: token grid (+ watch it write) ---------- */
   const CM = ['l8', 'q14', 'o20', 'q32', 'l70', 'o120'];

@@ -1,0 +1,24 @@
+{
+ "organic_results": [
+  {
+   "title": "ZOTAC Gaming GeForce RTX 4060 Ti 16GB AMP GDDR6 Graphics Card",
+   "extracted_price": 46990
+  },
+  {
+   "title": "MSI RTX 4060 Ti Ventus 2X Black 16G OC 16GB GDDR6",
+   "extracted_price": 44990
+  },
+  {
+   "title": "GIGABYTE RTX 4060 Ti Gaming OC 16GB GDDR6 Graphics Card",
+   "extracted_price": 48500
+  },
+  {
+   "title": "ASUS Dual RTX 4060 Ti 8GB GDDR6 Graphics Card",
+   "extracted_price": 36990
+  },
+  {
+   "title": "Gaming PC i5 RTX 4060 Ti 16GB Desktop Computer",
+   "extracted_price": 95000
+  }
+ ]
+}

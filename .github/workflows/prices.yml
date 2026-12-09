@@ -1,0 +1,29 @@
+# Weekly refresh of Indian prices from Flipkart, Amazon India and Google Shopping (SerpApi
+# free plan: 250 searches a month; this uses about 42 a week). Needs the secret SERPAPI_KEY.
+name: Refresh prices
+on:
+  schedule:
+    - cron: '23 4 * * 1'   # Mondays, 09:53 IST
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch prices and rebuild the site data
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: |
+          if [ -z "$SERPAPI_KEY" ]; then echo "No SERPAPI_KEY secret yet; skipping."; exit 0; fi
+          npm run prices
+      - name: Commit if anything changed
+        run: |
+          git config user.name "tokencast-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/core/data/prices.json site/js/data.js
+          git diff --cached --quiet && echo "No price changes." || (git commit -m "Weekly price refresh" && git push)

@@ -10,6 +10,34 @@
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
   catch (e) { document.documentElement.classList.add('no-webgl'); return; }
 
+  // The browser can drop the 3D context when the GPU is busy (for example while Ollama
+  // loads a model on the same card). Show the painted sky instead of a blank page, let
+  // three.js rebuild when the context comes back, and offer a reload if it doesn't.
+  const root = document.documentElement;
+  let lostTimer = 0;
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    root.classList.add('gl-lost');
+    clearTimeout(lostTimer);
+    lostTimer = setTimeout(() => { if (root.classList.contains('gl-lost')) showGlNote(); }, 2500);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    clearTimeout(lostTimer);
+    root.classList.remove('gl-lost');
+    const n = document.getElementById('glNote'); if (n) n.hidden = true;
+  });
+  function showGlNote() {
+    let n = document.getElementById('glNote');
+    if (!n) {
+      n = document.createElement('div'); n.id = 'glNote'; n.className = 'gl-note'; n.setAttribute('role', 'status');
+      const msg = document.createElement('span'); msg.textContent = '3D view paused: the graphics card was busy.';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Reload';
+      b.addEventListener('click', () => location.reload());
+      n.append(msg, b); document.body.appendChild(n);
+    }
+    n.hidden = false;
+  }
+
   const small = Math.min(innerWidth, innerHeight) < 700;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.6 : 2));
   renderer.outputEncoding = THREE.sRGBEncoding;

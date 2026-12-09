@@ -8,6 +8,11 @@
 <meta name="theme-color" content="#4f9fdc">
 <meta property="og:title" content="Tokencast · know the speed before you spend">
 <meta property="og:description" content="A weather forecast for AI hardware. Clear skies when a model fits, clouds when it spills, a storm when it won't load.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,7 +37,7 @@
 <header class="top" id="top">
   <a class="logo" href="#hero" aria-label="Tokencast home"><img src="assets/logo.svg" alt="" width="30" height="30">Tokencast</a>
   <nav class="topnav" aria-label="Sections">
-    <a href="#weather-clear">How it works</a><a href="#compare">Compare</a><a href="#forecast">Forecast</a>
+    <a href="#weather-clear">How it works</a><a href="#compare">Compare</a><a href="#forecast">Forecast</a><a href="#contribute">Add yours</a>
   </nav>
   <a class="btn btn-ink" href="#forecast">Try it</a>
   <div class="progress" aria-hidden="true"><i id="progress"></i></div>
@@ -172,7 +177,13 @@
         <div class="memdots dk" id="fcMem" aria-hidden="true"></div>
         <div class="memrow"><span id="fcNeed"></span><span id="fcHave"></span></div>
         <div class="kv" id="fcKv"></div>
-        <button class="btn btn-ink share" id="shareBtn">Share this forecast</button>
+        <button class="btn btn-ink share" id="shareBtn" aria-haspopup="true" aria-expanded="false" aria-controls="shareMenu">Share this forecast</button>
+        <div class="share-menu" id="shareMenu" hidden>
+          <a id="shX" target="_blank" rel="noopener">Post on X</a>
+          <a id="shWa" target="_blank" rel="noopener">WhatsApp</a>
+          <a id="shLi" target="_blank" rel="noopener">LinkedIn</a>
+          <button type="button" id="shCopy">Copy link</button>
+        </div>
         <div class="toast" id="toast" role="status"></div>
       </div>
 
@@ -181,7 +192,20 @@
         <ol class="runlist" id="runList"></ol>
       </div>
     </div>
-    <p class="fine" id="liveNote">Estimates from a simple formula. Own one of these machines? Measure it: <code>npx tokencast bench --share</code></p>
+    <p class="fine" id="liveNote">Estimates from a simple formula. Own one of these machines? <a href="#contribute">Add your run</a></p>
+    <div class="addm card" id="contribute">
+      <div class="addm-head">
+        <span class="addm-kicker">Want to contribute?</span>
+        <h3>Add your <em>machine</em></h3>
+        <p class="addm-meta"><b>5 minutes</b> · counts toward <span class="src meas">Measured</span> and <span class="src ver">Verified</span></p>
+      </div>
+      <ol class="addm-steps">
+        <li><span class="n" aria-hidden="true">1</span><div><b>Install</b><p><a href="https://nodejs.org" rel="noopener">Node.js</a> 18 or newer, and <a href="https://ollama.com/download" rel="noopener">Ollama</a>.</p></div></li>
+        <li><span class="n" aria-hidden="true">2</span><div><b>Pull a model</b><div class="cmd"><code id="cmdPull">ollama pull llama3.2:3b</code><button type="button" class="copy" data-copy="cmdPull">Copy</button></div></div></li>
+        <li><span class="n" aria-hidden="true">3</span><div><b>Measure it</b><div class="cmd"><code id="cmdBench">npx tokencast bench</code><button type="button" class="copy" data-copy="cmdBench">Copy</button></div><p>Tokencast finds your GPU, times 3 answers and asks before sharing anything.</p></div></li>
+      </ol>
+      <p class="addm-fine">Shares your GPU, driver, model and speeds. Never prompts, files or your IP address.</p>
+    </div>
   </div>
 </section>
 
@@ -203,7 +227,7 @@
       <div class="logo"><img src="assets/logo.svg" alt="" width="38" height="38">Tokencast</div>
       <p><span class="mono">token</span> + <em>forecast</em>. AI writes in tokens; we forecast how many per second your next machine will write.</p>
     </div>
-    <div class="foot-links"><a href="#weather-clear">How it works</a><a href="#compare">Compare</a><a href="#forecast">Forecast</a></div>
+    <div class="foot-links"><a href="#weather-clear">How it works</a><a href="#compare">Compare</a><a href="#forecast">Forecast</a><a href="#contribute">Add yours</a></div>
     <p class="fine">Sharing is opt-in. A shared run holds the GPU, driver, engine, model and speeds, never prompts, files or your IP address (only a salted hash, used for daily limits). Shared numbers are open data under CC BY 4.0.</p>
       <p class="fine">v0.5 · estimates from a simple formula, measured runs shared by owners · hardware drawn as art · not affiliated with NVIDIA or any model maker. © 2026 Tokencast.</p>
   </div>
@@ -214,5 +238,6 @@
 <script src="js/live.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/app.js"></script>
+<script src="js/contribute.js"></script>
 </body>
 </html>

@@ -8,6 +8,8 @@ const load = f => JSON.parse(readFileSync(new URL(`../../packages/core/data/${f}
 const HW = load('hardware.json').hardware, MODELS = load('models.json').models, CAL = load('calibration.json');
 const checks = {
   matchHardware: n => matchHardware(n, HW)?.id ?? null,
+  hardwareName: id => HW.find(h => h.id === id)?.name ?? null,
+  modelExists: id => MODELS.some(m => m.id === id),
   modelTags: id => MODELS.find(m => m.id === id)?.ollama ?? null,
   estimate: (h, m, bits, ctx, engine) => {
     const r = estimate(HW.find(x => x.id === h), MODELS.find(x => x.id === m), { bits, ctx, engine, calibration: CAL });
@@ -54,4 +56,18 @@ test('held when far from OUR forecast, whatever the client claims', () => {
   assert.equal(validateRun({ ...good, genTps: 371 }, checks).row.status, 'outlier');
   assert.equal(validateRun({ ...good, genTps: 371, estimateTps: 370 }, checks).row.status, 'outlier');
   assert.equal(validateRun({ ...good, genTps: 371, estimateTps: undefined }, checks).row.status, 'outlier');
+});
+
+test('website (paste) runs: machine and model must come from our lists', () => {
+  const paste = { source: 'paste', deviceKey: '0b6f1c2e-9a1d-4e5f-8a7b-123456789abc', engine: 'lmstudio', hardwareId: 'l5060', modelId: 'l8', bits: 4, genTps: 41.2 };
+  const v = validateRun(paste, checks);
+  assert.equal(v.ok, true);
+  assert.equal(v.row.source, 'paste');
+  assert.equal(v.row.gpu_name, 'RTX 5060 Laptop');
+  assert.equal(v.row.model_tag, 'llama3.1:8b');
+  assert.equal(validateRun({ ...paste, hardwareId: 'zz999' }, checks).ok, false);
+  assert.equal(validateRun({ ...paste, modelId: 'nope' }, checks).ok, false);
+  assert.equal(validateRun({ ...paste, bits: undefined }, checks).ok, false);
+  assert.equal(validateRun({ ...paste, genTps: 500 }, checks).row.status, 'outlier');
+  assert.equal(validateRun(good, checks).row.source, 'cli');
 });

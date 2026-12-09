@@ -14,6 +14,8 @@ type Row = Record<string, unknown>;
 type Result = { ok: true; row: Row } | { ok: false; error: string };
 export type Checks = {
   matchHardware?: (gpuName: string) => string | null;
+  hardwareName?: (hardwareId: string) => string | null;   // known machine → its display name
+  modelExists?: (modelId: string) => boolean;
   modelTags?: (modelId: string) => string[] | null;
   estimate?: (hardwareId: string, modelId: string, bits: number, ctx: number, engine: string) => number | null;
 };
@@ -33,21 +35,34 @@ export function validateRun(b: unknown, checks: Checks = {}): Result {
   if (!deviceKey || deviceKey.length < 32) return { ok: false, error: 'deviceKey missing' };
   const engine = str(r.engine, 20);
   if (!engine || !ENGINES.includes(engine)) return { ok: false, error: 'unknown engine' };
-  const gpuName = str(r.gpuName);
-  if (!gpuName) return { ok: false, error: 'gpuName missing' };
-  const modelTag = str(r.modelTag);
-  if (!modelTag) return { ok: false, error: 'modelTag missing' };
   const genTps = num(r.genTps, 0.01, 4999);
   if (genTps == null) return { ok: false, error: 'genTps out of range' };
+  const source = r.source === 'paste' ? 'paste' : 'cli';
 
-  // Hardware: the server's own match from the GPU name wins over what the client sent.
-  const hardwareId = checks.matchHardware ? checks.matchHardware(gpuName) : id(r.hardwareId);
-
-  // Model: keep the client's pick only if the tag belongs to that model's family.
-  let modelId = id(r.modelId);
-  if (modelId && checks.modelTags) {
-    const tags = checks.modelTags(modelId);
-    if (!tags || !tags.some(t => base(t) === base(modelTag))) modelId = null;
+  let gpuName: string | null, modelTag: string | null, hardwareId: string | null, modelId: string | null;
+  if (source === 'paste') {
+    // Website form: the person picks a machine and a model from our lists.
+    hardwareId = id(r.hardwareId);
+    const name = hardwareId && checks.hardwareName ? checks.hardwareName(hardwareId) : null;
+    if (!hardwareId || (checks.hardwareName && !name)) return { ok: false, error: 'pick a machine from the list' };
+    modelId = id(r.modelId);
+    if (!modelId || (checks.modelExists && !checks.modelExists(modelId))) return { ok: false, error: 'pick a model from the list' };
+    gpuName = name ?? hardwareId;
+    modelTag = str(r.modelTag) ?? (checks.modelTags?.(modelId)?.[0] ?? modelId);
+    if (num(r.bits, 2, 32) == null) return { ok: false, error: 'pick a precision' };
+  } else {
+    gpuName = str(r.gpuName);
+    if (!gpuName) return { ok: false, error: 'gpuName missing' };
+    modelTag = str(r.modelTag);
+    if (!modelTag) return { ok: false, error: 'modelTag missing' };
+    // Hardware: the server's own match from the GPU name wins over what the client sent.
+    hardwareId = checks.matchHardware ? checks.matchHardware(gpuName) : id(r.hardwareId);
+    // Model: keep the client's pick only if the tag belongs to that model's family.
+    modelId = id(r.modelId);
+    if (modelId && checks.modelTags) {
+      const tags = checks.modelTags(modelId);
+      if (!tags || !tags.some(t => base(t) === base(modelTag!))) modelId = null;
+    }
   }
 
   const bits = num(r.bits, 2, 32);
@@ -86,7 +101,8 @@ export function validateRun(b: unknown, checks: Checks = {}): Result {
       runs,
       vram_share: num(r.vramShare, 0, 1),
       estimate_tps: estimate == null ? null : Math.round(estimate * 100) / 100,
-      status: outlier ? 'outlier' : 'ok'
+      status: outlier ? 'outlier' : 'ok',
+      source
     }
   };
 }

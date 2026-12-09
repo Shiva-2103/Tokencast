@@ -27,7 +27,11 @@ a{color:inherit}
 /* canvas world */
 #world{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(0,0,0,.18) 100%)}
-.no-webgl body,.no-webgl #world{background:linear-gradient(#4f9fdc,#dcefff 60%,#86ad69 60%)}
+.no-webgl body,.no-webgl #world,.gl-lost body{background:linear-gradient(#4f9fdc,#dcefff 60%,#86ad69 60%)}
+.gl-lost #world{visibility:hidden}
+.gl-note{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:99px;background:rgba(13,23,38,.88);color:#e8efe6;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.gl-note[hidden]{display:none}
+.gl-note button{font:inherit;font-weight:600;border:0;border-radius:99px;padding:6px 12px;background:#f2a516;color:#111;cursor:pointer}
 
 /* curtain */
 .curtain{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:linear-gradient(#4f9fdc,#dcefff);transition:opacity 1s ease .2s,visibility 0s 1.3s}
@@ -574,3 +578,71 @@ td small{display:block;color:#5a6890;font-size:12px}
 .fc-src .src.ver{border-color:transparent;background:var(--mari);color:#111}
 .runlist b.meas::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mari);margin-right:6px;vertical-align:2px}
 #liveNote code{font:500 12px "JetBrains Mono",monospace;background:rgba(255,255,255,.08);padding:2px 6px;border-radius:6px;white-space:nowrap}
+
+/* ---------- shared bits: commands, copy, badges ---------- */
+.cmd{display:flex;align-items:stretch;gap:8px;margin-top:8px;background:#0a100b;border:1px solid #2e4231;border-radius:12px;padding:6px 6px 6px 12px}
+.cmd code{flex:1;min-width:0;font:13px/1.45 "JetBrains Mono",monospace;color:var(--mari2);overflow-x:auto;white-space:nowrap;padding:6px 0}
+.copy{flex:none;font:600 13px "Inter Tight",sans-serif;color:var(--night);background:var(--ntext);border:0;border-radius:9px;padding:0 12px;min-height:36px;cursor:pointer}
+.fc-src .src.rep{border-color:var(--mari2);color:var(--mari2);background:transparent}
+.runlist b.rep::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;border:1.5px solid var(--mari2);margin-right:6px;vertical-align:1px}
+.addrun{color:var(--mari2);font-size:13px;text-underline-offset:3px;margin-left:auto}
+#liveNote a{color:var(--mari2)}
+
+.kv b small{display:block;font:400 11.5px/1.3 "Inter Tight",sans-serif;color:var(--nmute);margin-top:2px;text-align:right}
+
+/* ---------- add your machine (CLI only) ---------- */
+.addm{margin-top:18px;padding:20px;display:grid;gap:16px}
+.addm-kicker{font:500 11.5px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mari2)}
+.addm h3{font:400 30px/1.05 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:6px 0 8px;color:var(--ntext)}
+.addm h3 em{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400}
+.addm-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;font-size:13.5px;color:var(--nmute)}
+.addm-meta b{color:var(--ntext);font-weight:600}
+.addm-meta .src{font:500 10.5px/1 "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase;padding:5px 8px;border-radius:99px}
+.addm-meta .src.meas{background:rgba(242,165,22,.18);color:var(--mari2)}
+.addm-meta .src.ver{background:var(--mari);color:#111}
+.addm-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.addm-steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start}
+.addm-steps .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 13px "Inter Tight",sans-serif;background:var(--ntext);color:var(--night)}
+.addm-steps b{display:block;font-weight:600;font-size:15px;color:var(--ntext);line-height:28px}
+.addm-steps p{margin:4px 0 0;font-size:13.5px;line-height:1.5;color:#cfdccc}
+.addm-steps a{color:var(--mari2)}
+.addm-steps .cmd{margin-top:6px}
+.addm-fine{margin:0;font-size:12.5px;color:var(--nmute);border-top:1px solid var(--nline);padding-top:12px}
+@media(min-width:900px){
+  .addm{padding:26px 28px;gap:20px}
+  .addm-head{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:18px}
+  .addm-kicker{flex-basis:100%}
+  .addm h3{margin:6px 0 0}
+  .addm-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+}
+
+/* ---------- share menu ---------- */
+.fc-result{position:relative}
+.share-menu{position:absolute;left:18px;right:18px;bottom:76px;z-index:5;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:18px;background:#0d140e;border:1px solid var(--nline);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.share-menu[hidden]{display:none}
+.share-menu a,.share-menu button{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:#18241a;color:var(--ntext);font:500 14px "Inter Tight",sans-serif;text-decoration:none;border:0;cursor:pointer}
+.share-menu a:hover,.share-menu button:hover,.share-menu a:focus-visible,.share-menu button:focus-visible{background:var(--ntext);color:var(--night)}
+
+/* ---------- forecast card: neater title and number ---------- */
+.fc-wx{font:italic 400 32px/1.02 "Instrument Serif",serif;letter-spacing:-.005em}
+.fc-speed b.mono{font-family:"Inter Tight",sans-serif;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.045em;font-size:clamp(56px,13vw,84px)}
+@media(max-width:759px){
+  .fc-result{padding:16px}
+  .fc-top{gap:12px}
+  .wxicon.big{width:46px;height:46px}
+  .fc-wx{font-size:27px}
+  .fc-line{font-size:13px;margin-top:2px}
+  .fc-speed{margin:12px 0 8px;gap:8px}
+  .fc-speed b.mono{font-size:clamp(48px,15vw,60px)}
+  .fc-speed span{font-size:12.5px;line-height:1.35}
+  .fc-src{font-size:12px;margin:-2px 0 10px;gap:6px}
+  .fc-src .addrun{flex-basis:100%;margin-left:0}
+  .fc-stream{height:76px;font-size:12px;line-height:1.6;padding:8px 10px}
+  .memrow{font-size:12px}
+  .kv{font-size:13px;gap:6px 10px;margin-top:10px}
+  .share{margin-top:12px}
+  .share-menu{left:12px;right:12px;bottom:68px}
+  .addm{padding:16px;gap:14px}
+  .addm h3{font-size:26px}
+}
+#contribute{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 84px)}

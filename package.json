@@ -9,7 +9,8 @@
     "test": "npm test -w @tokencast/core && npm test -w tokencast && node --test scripts/test/*.test.js supabase/test/*.test.mjs",
     "sync": "node scripts/hf-sync.js",
     "build:site": "node scripts/build-site.js",
-    "cli": "node packages/cli/bin/tokencast.js"
+    "cli": "node packages/cli/bin/tokencast.js",
+    "prices": "node scripts/price-sync.js && node scripts/build-site.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.2.17"

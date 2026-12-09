@@ -116,7 +116,7 @@ Everything runs on free plans: Supabase for the database and the upload function
 | `runs` table | One row per shared bench. Private. |
 | `setup_stats` view | The public summary the website shows. |
 | `submit-run` function | The only way in. Uses `supabase/functions/_shared/forecast.js`, generated from `packages/core` by `npm run build:site`. |
-| Migrations | `20261208000000_runs.sql` creates everything; `20261208120000_hardening.sql` adds network hashes and the stricter Verified rule. |
+| Migrations | `…000000_runs.sql` creates everything; `…120000_hardening.sql` adds network hashes and the stricter Verified rule; `20261209120000_grants.sql` grants the function's rights; `20261209130000_reported_runs.sql` adds website (paste) runs and `reported_stats`. |
 
 ### Local (Docker Desktop needed)
 
@@ -135,7 +135,7 @@ npx supabase link --project-ref <your-project-ref>   # the 20 letters after /pro
 npx supabase db push --remote
 npx supabase secrets set DEVICE_SALT=<any-long-random-text>
 npx supabase functions deploy submit-run --use-api
-npm run cli -- config set api-url https://<your-project-ref>.supabase.co
+npm run cli -- config set api-url https://<your-project-ref>.supabase.co   # only for your own fork; the CLI already points at the public project
 ```
 
 ### After pulling new changes
@@ -144,6 +144,8 @@ npm run cli -- config set api-url https://<your-project-ref>.supabase.co
 npx supabase db push --remote                       # applies any new migration
 npx supabase functions deploy submit-run --use-api  # redeploys the upload function
 ```
+
+> The CLI uploads to the public Tokencast project by default. `config set api-url off` turns sharing off, `config set api-url default` turns it back on.
 
 > Sharing always asks **"Share with Tokencast? (y/N)"** first. `--share` says yes in advance, `--no-share` says no. Runs with a pretend `--gpu` are never uploaded.
 
@@ -160,11 +162,32 @@ npx supabase functions deploy submit-run --use-api  # redeploys the upload funct
 
 ---
 
+## ***Prices***
+
+The forecast card shows real Indian prices, fetched through [SerpApi](https://serpapi.com) (free plan: 250 searches a month). Laptops and graphics cards are searched on **Flipkart and Amazon India**; the DGX Spark and RTX PRO 6000 on Google Shopping India. One refresh uses about 42 searches, so weekly stays inside the free plan.
+
+| Step | What happens |
+|---|---|
+| Search | `RTX 5060 laptop`, `RTX 5060 Ti 16GB graphics card`, `NVIDIA DGX Spark`, in rupees |
+| Filter | Keeps only listings that really are that GPU: an "RTX 5070" search ignores "RTX 5070 Ti" laptops, 8 GB versions of 16 GB cards, whole PCs and accessories. Drops imports (Ubuy, desertcart), prices converted from other currencies, refurbished stock and two-unit bundles. |
+| Store | Lowest and typical (median) price, listing count and date, in `packages/core/data/prices.json` |
+| Show | "from ₹1.3L · typical ₹1.35L · 4 listings · 8 Dec"; machines without enough listings keep the curated rough label |
+
+```bash
+SERPAPI_KEY=xxxx npm run prices              # refresh all machines, rebuild site data
+node scripts/price-sync.js l5060 --dry-run   # look without writing
+node scripts/price-sync.js --fresh --save-raw prices-raw   # start over, keep raw results to check the filters
+```
+
+> Weekly refresh: add the repository secret `SERPAPI_KEY` (GitHub → Settings → Secrets and variables → Actions). `.github/workflows/prices.yml` runs every Monday and commits the new prices, which redeploys the site.
+
+---
+
 ## ***What's next***
 
 | Item | Notes |
 |---|---|
-| Publish `npx tokencast` | `npm publish -w @tokencast/core` then `-w tokencast`, from your npm account. |
+| Publish `npx tokencast` | One package: `cd packages/cli && npm publish`. The CLI carries its own copy of the formula (`packages/cli/core`, made by `npm run build:site`). |
 | Cloud GPUs | Add T4, L4, A10G, L40S, A100, H100 and RTX 3090 to `hardware.json`, and a Cloud tab on the site. |
 | llama.cpp, then LM Studio | Same `benchModel` shape; llama-server and LM Studio both give timing data. |
 | Calibration | When a setup has enough runs, fit its `bandwidthEfficiency` into `calibration.json`. |

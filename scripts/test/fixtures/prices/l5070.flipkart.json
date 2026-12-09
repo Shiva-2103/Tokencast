@@ -1,0 +1,39 @@
+{
+ "organic_results": [
+  {
+   "title": "ASUS TUF Gaming A15 Ryzen 7 RTX 5070 8GB Gaming Laptop 16GB 1TB",
+   "extracted_price": 139990,
+   "source": "Flipkart"
+  },
+  {
+   "title": "HP Victus 16 Intel i7 RTX 5070 Laptop 16GB RAM",
+   "extracted_price": 134990,
+   "source": "Amazon.in"
+  },
+  {
+   "title": "Lenovo LOQ 15 RTX 5070 8GB Gaming Laptop",
+   "extracted_price": 129990,
+   "source": "Croma"
+  },
+  {
+   "title": "Acer Predator Helios Neo 16 RTX 5070 Ti Laptop",
+   "extracted_price": 189990,
+   "source": "Amazon.in"
+  },
+  {
+   "title": "MSI GeForce RTX 5070 Ventus 2X 12G Graphics Card",
+   "extracted_price": 58990,
+   "source": "MDComputers"
+  },
+  {
+   "title": "Laptop sleeve for RTX 5070 gaming laptops",
+   "extracted_price": 1499,
+   "source": "Amazon.in"
+  },
+  {
+   "title": "Dell G16 RTX 5070 Gaming Laptop 32GB",
+   "extracted_price": 409990,
+   "source": "Some seller"
+  }
+ ]
+}
