@@ -200,11 +200,16 @@
         <p class="addm-meta"><b>5 minutes</b> · counts toward <span class="src meas">Measured</span> and <span class="src ver">Verified</span></p>
       </div>
       <ol class="addm-steps">
-        <li><span class="n" aria-hidden="true">1</span><div><b>Install</b><p><a href="https://nodejs.org" rel="noopener">Node.js</a> 18 or newer, and <a href="https://ollama.com/download" rel="noopener">Ollama</a>.</p></div></li>
+        <li><span class="n" aria-hidden="true">1</span><div><b>Install the basics</b><p><a href="https://nodejs.org" rel="noopener">Node.js</a> 18 or newer, and <a href="https://ollama.com/download" rel="noopener">Ollama</a>.</p></div></li>
         <li><span class="n" aria-hidden="true">2</span><div><b>Pull a model</b><div class="cmd"><code id="cmdPull">ollama pull llama3.2:3b</code><button type="button" class="copy" data-copy="cmdPull">Copy</button></div></div></li>
-        <li><span class="n" aria-hidden="true">3</span><div><b>Measure it</b><div class="cmd"><code id="cmdBench">npx tokencast bench</code><button type="button" class="copy" data-copy="cmdBench">Copy</button></div><p>Tokencast finds your GPU, times 3 answers and asks before sharing anything.</p></div></li>
+        <li><span class="n" aria-hidden="true">3</span><div><b>Install Tokencast</b><div class="cmd"><code id="cmdInstall">npm install -g tokencast</code><button type="button" class="copy" data-copy="cmdInstall">Copy</button></div><p>One time. No other packages come with it.</p></div></li>
+        <li><span class="n" aria-hidden="true">4</span><div><b>Measure it</b><div class="cmd"><code id="cmdBench">tokencast bench</code><button type="button" class="copy" data-copy="cmdBench">Copy</button></div><p>Finds your GPU, times 3 answers and asks before sharing. Skipped step 3? Run <code class="inl">npx tokencast bench</code> instead.</p></div></li>
       </ol>
-      <p class="addm-fine">Shares your GPU, driver, model and speeds. Never prompts, files or your IP address.</p>
+      <div class="addm-privacy">
+        <p><span class="pv-k">Shared</span><span class="pv-chips"><i>GPU</i><i>Driver</i><i>Model</i><i>Speed</i></span></p>
+        <p><span class="pv-k pv-no">Never shared</span><span class="pv-chips"><i>Prompts</i><i>Files</i><i>IP address</i></span></p>
+        <p class="pv-note">Nothing leaves your machine until you say yes. Your IP is turned into a salted hash on our server, only to stop spam.</p>
+      </div>
     </div>
   </div>
 </section>
