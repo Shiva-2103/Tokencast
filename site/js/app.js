@@ -7,6 +7,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = x => x * x * (3 - 2 * x);
   const gb = n => n >= 100 ? Math.round(n) + ' GB' : n.toFixed(n < 10 ? 1 : 0) + ' GB';
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
   /* ---------- weather icons ---------- */
   const rays = [0, 45, 90, 135, 180, 225, 270, 315].map(a => { const r = a * Math.PI / 180; return `<line x1="${(30 + 18 * Math.cos(r)).toFixed(1)}" y1="${(30 + 18 * Math.sin(r)).toFixed(1)}" x2="${(30 + 25 * Math.cos(r)).toFixed(1)}" y2="${(30 + 25 * Math.sin(r)).toFixed(1)}"/>`; }).join('');
@@ -180,15 +181,19 @@
   hHw.value = 'l5060'; hMd.value = 'l8';
   function renderHero() {
     const h = TC.hw(hHw.value), m = TC.model(hMd.value), r = TC.estimate(h, m, 4, 8192);
+    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, 4) : null;
+    const tps = meas ? meas.median_tps : r.tps;
     icon($('#hIcon'), r.state);
     $('#hHero').dataset.state = r.state;
-    $('#hSpeed').innerHTML = r.state === 'storm' ? `<span class="h-no">Won't load</span>` : `${TC.fmt(r.tps)} <small>tok/s</small>`;
-    $('#hLine').textContent = r.state === 'storm' ? `Needs ${gb(r.need)}, has ${gb(r.usable)}` : TC.WEATHER[r.state].title + ' · ' + (r.state === 'clear' ? 'fits, runs fast' : 'spills over, slow');
-    $('#hDots').innerHTML = speedDots(r.state === 'storm' ? 0 : r.tps);
+    $('#hSpeed').innerHTML = r.state === 'storm' ? `<span class="h-no">Won't load</span>` : `${TC.fmt(tps)} <small>tok/s</small>`;
+    $('#hLine').innerHTML = r.state === 'storm' ? esc(`Needs ${gb(r.need)}, has ${gb(r.usable)}`)
+      : meas ? `<span class="h-src ${meas.verified ? 'ver' : 'meas'}">${meas.verified ? 'Verified' : 'Measured'}</span> on ${plural(meas.devices, 'machine')} · forecast ${TC.fmt(TC.estimate(h, m, 4, 4096).tps)}`
+      : esc(TC.WEATHER[r.state].title + ' · ' + (r.state === 'clear' ? 'fits, runs fast' : 'spills over, slow'));
+    $('#hDots').innerHTML = speedDots(r.state === 'storm' ? 0 : tps);
     icon($('#hBarIcon'), r.state);
     $('#hBarT').textContent = `${h.name} · ${m.name}`;
-    $('#hBarS').textContent = r.state === 'storm' ? "won't load" : TC.fmt(r.tps) + ' tok/s';
-    heroStream.reset(r.state === 'storm' ? 0 : r.tps);
+    $('#hBarS').textContent = r.state === 'storm' ? "won't load" : TC.fmt(tps) + ' tok/s';
+    heroStream.reset(r.state === 'storm' ? 0 : tps);
     if (r.state === 'storm') $('#hStream').innerHTML = '<div>Try a smaller model or a bigger machine.</div>';
   }
   $('#hBar').addEventListener('click', () => { const c = $('#hHero'), open = c.classList.toggle('folded') === false; $('#hBar').setAttribute('aria-expanded', open); });
@@ -237,6 +242,7 @@
   }
   function priceRow(h) {
     const p = TC.PRICES && TC.PRICES[h.id];
+    if (h.cat === 'cloud') return `<span>Price</span><b>Free<small>Kaggle notebooks · about 30 GPU hours a week</small></b>`;
     if (!p) return `<span>Rough price</span><b>${esc(h.price)}<small>rough guide</small></b>`;
     const d = p.checked ? `${Number(p.checked.slice(8))} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(p.checked.slice(5, 7)) - 1]}` : '';
     return `<span>Price in India</span><b>from ${TC.inr(p.low)}<small>typical ${TC.inr(p.typical)} · ${p.listings} listings · ${esc(d)}</small></b>`;
@@ -298,7 +304,7 @@
   fillHw(); render();
   const onLive = () => {
     const l = TC.live; if (!l || l.status !== 'ok') return;
-    render();
+    render(); renderHero();
     if (l.setups || l.reported) $('#liveNote').innerHTML = `<b>${l.setups}</b> setup${l.setups === 1 ? '' : 's'} measured and <b>${l.reported}</b> reported by owners, on <b>${l.machines}</b> machine type${l.machines === 1 ? '' : 's'}. <a href="#contribute">Add yours</a>`;
   };
   if (TC.live) TC.live.ready.then(onLive);

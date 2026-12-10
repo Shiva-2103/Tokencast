@@ -290,6 +290,23 @@
       "usableShare": 0.94,
       "unifiedMemory": false,
       "priceLabelINR": "≈ ₹8.5L card"
+    },
+    {
+      "id": "t4",
+      "category": "cloud",
+      "name": "Tesla T4",
+      "match": "tesla t4",
+      "aliases": [
+        "t4"
+      ],
+      "laptop": false,
+      "memoryGB": 15,
+      "bandwidthGBs": 320,
+      "fp16Tflops": 65,
+      "usableShare": 0.94,
+      "unifiedMemory": false,
+      "priceLabelINR": "Free on Kaggle",
+      "note": "One T4 as Kaggle and Colab hand it out free. nvidia-smi shows 15 GB because ECC keeps 1 GB of the 16."
     }
   ]
 }

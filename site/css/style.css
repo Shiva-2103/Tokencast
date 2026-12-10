@@ -191,6 +191,8 @@ main{position:relative;z-index:2}
 select{width:100%;min-height:48px;font:16px "Inter Tight",sans-serif;color:var(--ntext);background:#101812;border:1px solid #2e4231;border-radius:14px;padding:0 14px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#a3b39f 50%),linear-gradient(135deg,#a3b39f 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat}
 .seg{display:grid;gap:6px}
 .seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg4 button{min-height:42px}
 .seg button{min-height:46px;font:500 14px "Inter Tight",sans-serif;color:#cfdccc;background:#101812;border:1px solid #2e4231;border-radius:12px;cursor:pointer;transition:background .2s,color .2s}
 .seg button[aria-pressed="true"]{background:var(--ntext);color:var(--night);border-color:var(--ntext)}
 input[type=range]{width:100%;height:44px;accent-color:var(--mari)}
@@ -654,3 +656,8 @@ td small{display:block;color:#5a6890;font-size:12px}
   .addm h3{font-size:26px}
 }
 #contribute{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 84px)}
+
+/* hero card: measured badge */
+.hline .h-src{display:inline-block;font:500 10.5px/1 "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:99px;margin-right:4px;vertical-align:1px}
+.hline .h-src.meas{background:rgba(242,165,22,.2);color:#8a5a00}
+.hline .h-src.ver{background:#f2a516;color:#111}

@@ -17,7 +17,7 @@ const prices = JSON.parse(read('packages/core/data/prices.json'));
 // Website-only content (labels, sample ledger rows, the streaming text)
 const extras = {
   CTX: [2048, 4096, 8192, 16384, 32768, 131072],
-  CAT_LABEL: { laptop: 'Laptops', desktop: 'Desktop cards', workstation: 'AI workstations' },
+  CAT_LABEL: { laptop: 'Laptops', desktop: 'Desktop cards', workstation: 'AI workstations', cloud: 'Free cloud GPUs' },
   RUNS: [
     { hw: 'DGX Spark', model: 'gpt-oss-20b', engine: 'llama.cpp', tps: 81.9, runs: 7, status: 'ok' },
     { hw: 'RTX 5090', model: 'Llama 3.1 8B Q4', engine: 'llama.cpp', tps: 212.4, runs: 12, status: 'ok' },
