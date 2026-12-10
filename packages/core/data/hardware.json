@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Curated. bandwidthGBs is the memory bandwidth from the spec sheet; fp16Tflops is approximate dense FP16 tensor throughput; usableShare is the share of memory a model can use.",
+  "note": "Curated. bandwidthGBs is the memory bandwidth from the spec sheet; fp16Tflops is approximate dense FP16 tensor throughput; usableShare is the share of memory a model can use. listed=false hides a machine on the website until someone shares a run from it; the CLI and server still know every entry.",
   "hardware": [
     {
       "id": "l4050",
@@ -13,7 +13,8 @@
       "fp16Tflops": 24,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹75k laptop"
+      "priceLabelINR": "₹75k laptop",
+      "listed": false
     },
     {
       "id": "l4060",
@@ -26,7 +27,8 @@
       "fp16Tflops": 30,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹95k laptop"
+      "priceLabelINR": "₹95k laptop",
+      "listed": true
     },
     {
       "id": "l4070",
@@ -39,7 +41,8 @@
       "fp16Tflops": 40,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹1.3L laptop"
+      "priceLabelINR": "₹1.3L laptop",
+      "listed": false
     },
     {
       "id": "l4080",
@@ -52,7 +55,8 @@
       "fp16Tflops": 62,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹2.2L laptop"
+      "priceLabelINR": "₹2.2L laptop",
+      "listed": false
     },
     {
       "id": "l4090",
@@ -65,7 +69,8 @@
       "fp16Tflops": 86,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹3L laptop"
+      "priceLabelINR": "₹3L laptop",
+      "listed": false
     },
     {
       "id": "l5050",
@@ -78,7 +83,8 @@
       "fp16Tflops": 54,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹90k laptop"
+      "priceLabelINR": "₹90k laptop",
+      "listed": true
     },
     {
       "id": "l5060",
@@ -91,7 +97,8 @@
       "fp16Tflops": 72,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹1.1L laptop"
+      "priceLabelINR": "₹1.1L laptop",
+      "listed": true
     },
     {
       "id": "l5070",
@@ -104,7 +111,8 @@
       "fp16Tflops": 100,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹1.4L laptop"
+      "priceLabelINR": "₹1.4L laptop",
+      "listed": true
     },
     {
       "id": "l5070ti",
@@ -117,7 +125,8 @@
       "fp16Tflops": 124,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹1.9L laptop"
+      "priceLabelINR": "₹1.9L laptop",
+      "listed": true
     },
     {
       "id": "l5080",
@@ -130,7 +139,8 @@
       "fp16Tflops": 166,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹2.8L laptop"
+      "priceLabelINR": "₹2.8L laptop",
+      "listed": false
     },
     {
       "id": "l5090",
@@ -143,7 +153,8 @@
       "fp16Tflops": 228,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹4L laptop"
+      "priceLabelINR": "₹4L laptop",
+      "listed": false
     },
     {
       "id": "d3060",
@@ -156,7 +167,8 @@
       "fp16Tflops": 50,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹25k card"
+      "priceLabelINR": "₹25k card",
+      "listed": true
     },
     {
       "id": "d4060ti",
@@ -169,7 +181,8 @@
       "fp16Tflops": 44,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹45k card"
+      "priceLabelINR": "₹45k card",
+      "listed": false
     },
     {
       "id": "d4070s",
@@ -182,7 +195,8 @@
       "fp16Tflops": 70,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹60k card"
+      "priceLabelINR": "₹60k card",
+      "listed": false
     },
     {
       "id": "d4090",
@@ -195,7 +209,8 @@
       "fp16Tflops": 330,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹1.8L card, used"
+      "priceLabelINR": "₹1.8L card, used",
+      "listed": false
     },
     {
       "id": "d5060ti",
@@ -208,7 +223,8 @@
       "fp16Tflops": 94,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹50k card"
+      "priceLabelINR": "₹50k card",
+      "listed": true
     },
     {
       "id": "d5070",
@@ -221,7 +237,8 @@
       "fp16Tflops": 124,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹58k card"
+      "priceLabelINR": "₹58k card",
+      "listed": true
     },
     {
       "id": "d5070ti",
@@ -234,7 +251,8 @@
       "fp16Tflops": 176,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹85k card"
+      "priceLabelINR": "₹85k card",
+      "listed": true
     },
     {
       "id": "d5080",
@@ -247,7 +265,8 @@
       "fp16Tflops": 226,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹1.1L card"
+      "priceLabelINR": "₹1.1L card",
+      "listed": false
     },
     {
       "id": "d5090",
@@ -260,7 +279,8 @@
       "fp16Tflops": 418,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "₹2.3L card"
+      "priceLabelINR": "₹2.3L card",
+      "listed": false
     },
     {
       "id": "spark",
@@ -276,7 +296,8 @@
       "priceLabelINR": "≈ ₹5L",
       "aliases": [
         "gb10"
-      ]
+      ],
+      "listed": true
     },
     {
       "id": "pro6000",
@@ -289,7 +310,8 @@
       "fp16Tflops": 250,
       "usableShare": 0.94,
       "unifiedMemory": false,
-      "priceLabelINR": "≈ ₹8.5L card"
+      "priceLabelINR": "≈ ₹8.5L card",
+      "listed": false
     },
     {
       "id": "t4",
@@ -306,7 +328,8 @@
       "usableShare": 0.96,
       "unifiedMemory": false,
       "priceLabelINR": "Free on Kaggle",
-      "note": "One T4 as Kaggle and Colab hand it out free. nvidia-smi shows 15 GB because ECC keeps 1 GB of the 16."
+      "note": "One T4 as Kaggle and Colab hand it out free. nvidia-smi shows 15 GB because ECC keeps 1 GB of the 16.",
+      "listed": true
     }
   ]
 }

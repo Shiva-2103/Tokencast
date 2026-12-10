@@ -76,10 +76,72 @@ pre .c{color:#7d8b79}
 </style>
 </head>
 <body>
-<div class="strip"><span><b>Tokencast</b> · build notes for v0.4</span><span>6 Dec 2026 · design build, sample data</span></div>
+<div class="strip"><span><b>Tokencast</b> · build notes for v0.6</span><span>11 Dec 2026 · live data from owners · <a href="../about.html" style="color:#f7c65e">How a number is born</a></span></div>
+
 
 <section class="band cover"><div class="wrap">
-  <h1>v0.4: fixed for phones, <em>dots everywhere</em></h1>
+  <h1>v0.6: real numbers <em>first</em></h1>
+  <p class="lede">The site now runs on measurements. Owners share real speeds from the <code>tokencast</code> CLI, a free Kaggle Tesla T4 joined as the first cloud machine, and the formula was tuned from what the runs showed. Machines with real data come first; the rest are clearly marked as estimates.</p>
+  <div class="shots">
+    <figure><img src="img/v6-m-hero.jpg" alt="Phone hero showing the measured 51.5 tok/s"><figcaption>Hero shows the measured speed</figcaption></figure>
+    <figure><img src="img/v6-m-controls.jpg" alt="Phone forecast with controls first and Free cloud tab"><figcaption>Controls first, Free cloud tab</figcaption></figure>
+    <figure><img src="img/v6-m-result.jpg" alt="Phone forecast result marked Measured"><figcaption>Measured badge and details</figcaption></figure>
+    <figure><img src="img/v6-m-about.jpg" alt="Phone about page"><figcaption>About &amp; data page</figcaption></figure>
+  </div>
+  <div class="wide"><img src="img/v6-d-forecast.jpg" alt="Desktop forecast for Tesla T4 and Gemma 3 27B, measured, 76% on GPU"><img src="img/v6-d-contribute.jpg" alt="Desktop Add your machine card"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What changed in <em>v0.5 and v0.6</em></h2>
+  <div class="scroll"><table style="margin-top:14px">
+    <thead><tr><th>Where</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><td>CLI</td><td><code>tokencast</code> on npm (0.1.2), no dependencies. Finds the GPU, forecasts every model, times Ollama (warm-up + 3 answers at 4K, median kept), asks before sharing. <code>--share</code> for notebooks.</td></tr>
+      <tr><td>Database</td><td>Supabase: private <code>runs</code> table, public <code>setup_stats</code> summary, <code>submit-run</code> function that re-derives the hardware and checks every run against its own forecast.</td></tr>
+      <tr><td>Hosting</td><td>Cloudflare Pages with a 5-minute <code>/api/stats</code> cache. Everything on free plans.</td></tr>
+      <tr><td>Prices</td><td>Real Indian prices from Flipkart and Amazon India (SerpApi), refreshed weekly by a GitHub Action, only for listed machines.</td></tr>
+      <tr><td>Add your machine</td><td>The paste form and Wanted board are gone. One small card: install Node and Ollama, pull a model, <code>npm install -g tokencast</code>, <code>tokencast bench</code>; what's shared and never shared shown as chips.</td></tr>
+      <tr><td>Free cloud</td><td>Tesla T4 (Kaggle) as a fourth machine type, with a Kaggle notebook that measures 9 models on one T4. Cloud machines stay at Measured: every session is a new machine.</td></tr>
+      <tr><td>Formula</td><td>T4 tuned from two Kaggle sessions: RAM side 20 GB/s, engine memory 0.5 GB, MoE models keep 48% of the memory road. A new <code>moeEfficiency</code> knob, 1.0 everywhere else.</td></tr>
+      <tr><td>Real data first</td><td>Machine types ordered by data (Laptop, then whichever has most runs). In each list, measured machines come first; the rest sit under "Estimate only", and estimates in the model list read "≈ 23 t/s" in a quieter colour.</td></tr>
+      <tr><td>Fewer machines</td><td>About ten popular machines are listed; the other GPUs stay in the data and appear on the day someone shares a run from one.</td></tr>
+      <tr><td>Results</td><td>Median, runs, machines, the range once machines disagree ("range 26.8–38.8") and, for partial fits, "76% on GPU". The hero card shows the measured number too.</td></tr>
+      <tr><td>Phone</td><td>Forecast now goes controls → result → model list, with the sticky result bar while you change settings.</td></tr>
+      <tr><td>Compare</td><td>The token grid, presets and model chips are replaced by a head-to-head: pick two machines and one model, see two bars with Measured or Estimate on each, one verdict line and "Watch them write". Uses real runs where they exist.</td></tr>
+      <tr><td>Footer</td><td>One line. Privacy, rules, open data and versions moved to <a href="../about.html">about.html</a>.</td></tr>
+      <tr><td>Sharing</td><td>Native share sheet on phones; X, WhatsApp, LinkedIn and copy on desktop. Links keep the machine, model, precision and context.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>How a run becomes <em>a number on the site</em></h2>
+  <div class="flow" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))">
+    <div><h3>Measure</h3><p><code>tokencast bench</code> on the owner's machine. Nothing leaves without a yes.</p></div>
+    <div><h3>Check</h3><p><code>submit-run</code> reads the GPU name itself, checks the model and holds runs far from its own forecast.</p></div>
+    <div><h3>Store</h3><p>Private <code>runs</code> table. Salted hashes of device and network, never the IP.</p></div>
+    <div><h3>Summarise</h3><p><code>setup_stats</code>: median, range, machines; Verified at 3 machines on 3 networks within 15%.</p></div>
+    <div><h3>Cache</h3><p>Cloudflare keeps the summary for 5 minutes.</p></div>
+    <div><h3>Show</h3><p>Measured or Verified badge, range and GPU share on the site and in the CLI.</p></div>
+  </div>
+  <h3 style="margin-top:34px">What the runs showed</h3>
+  <div class="scroll"><table style="margin-top:10px">
+    <thead><tr><th>Machine</th><th>Model</th><th>Forecast</th><th>Measured</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>RTX 5060 Laptop</td><td>Llama 3.2 3B</td><td>90.8</td><td>90.4</td><td>Spot on</td></tr>
+      <tr><td>RTX 5060 Laptop</td><td>Llama 3.1 8B</td><td>45.8</td><td>51.5</td><td>13% faster</td></tr>
+      <tr><td>Tesla T4, session 2</td><td>Llama 3.1 8B</td><td>39.0</td><td>38.8</td><td>Dense models that fit: within 10%</td></tr>
+      <tr><td>Tesla T4, session 1</td><td>Llama 3.1 8B</td><td>39.0</td><td>26.8</td><td>A slower physical card, 15–50% under</td></tr>
+      <tr><td>Tesla T4</td><td>gpt-oss-20b (MoE)</td><td>83.6 → 46.1</td><td>45.5</td><td>MoE knob added for the T4</td></tr>
+      <tr><td>Tesla T4</td><td>Gemma 3 27B (76% on GPU)</td><td>5.8 → 2.9</td><td>2.6</td><td>RAM side slowed to 20 GB/s</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The GPU log showed the T4 never got hot (79 °C at most); it hit its 70 W power limit and ran at 700–930 MHz instead of 1,590 MHz.</p>
+</div></section>
+
+<section class="band" style="background:#f3f7fa"><div class="wrap">
+  <h2>Earlier: v0.4 <em>notes</em></h2>
+  <h3 style="margin-top:8px">Fixed for phones, dots everywhere</h3>
   <p class="lede">The 3D now gets the top half of every phone screen and the words get the bottom. You can tap a machine to open it, Compare is one token grid, and every chart on the site is made of dots.</p>
   <div class="shots">
     <figure><img src="img/v4-m-hero.jpg" alt="Phone hero with folded forecast bar"><figcaption>Hero, card folded</figcaption></figure>
@@ -244,21 +306,28 @@ tokencast bench --share</pre>
   <div>
     <h2>Files</h2>
     <div class="tree" style="margin-top:14px"><b>tokencast/</b>
-├── index.html        <span style="color:#7d8b79">all 12 scenes and the UI</span>
-├── css/style.css     <span style="color:#7d8b79">mobile-first styles</span>
-├── js/data.js        <span style="color:#7d8b79">machines, models, sample runs, estimate()</span>
-├── js/scene.js       <span style="color:#7d8b79">the three.js world</span>
-├── js/app.js         <span style="color:#7d8b79">scroll film, forecast, duel</span>
-├── vendor/three.min.js  <span style="color:#7d8b79">three r149, works offline</span>
-├── assets/favicon.svg
-├── docs/build.html   <span style="color:#7d8b79">this page</span>
-└── README.md</div>
+├── packages/core/     <span style="color:#7d8b79">the formula + hardware, models, calibration, prices</span>
+├── packages/cli/      <span style="color:#7d8b79">the tokencast CLI on npm</span>
+├── supabase/          <span style="color:#7d8b79">migrations, submit-run function, tests</span>
+├── site/
+│   ├── index.html     <span style="color:#7d8b79">the scroll film and tools</span>
+│   ├── about.html     <span style="color:#7d8b79">how a number is born, privacy, rules</span>
+│   ├── js/data.js     <span style="color:#7d8b79">generated from packages/core</span>
+│   ├── js/live.js     <span style="color:#7d8b79">reads /api/stats</span>
+│   ├── js/app.js · js/scene.js
+│   ├── functions/api/stats.js  <span style="color:#7d8b79">5-minute cache</span>
+│   └── docs/build.html <span style="color:#7d8b79">this page</span>
+├── kaggle/            <span style="color:#7d8b79">Tesla T4 notebook</span>
+├── scripts/           <span style="color:#7d8b79">build, price sync, Hugging Face sync</span>
+└── docs/TECHNICAL.md  <span style="color:#7d8b79">the full guide</span></div>
     <h3 style="margin-top:22px">Run it</h3>
-    <pre><span class="c"># any static server, from the tokencast folder</span>
-npx serve .
-<span class="c"># or</span>
-python -m http.server 8080</pre>
-    <p>No build step and no npm install. Double-clicking <code>index.html</code> works too, because all scripts are classic scripts.</p>
+    <pre><span class="c"># from the repo</span>
+npm install
+npm test
+npm run build:site
+<span class="c"># then serve the site folder</span>
+npx serve site</pre>
+    <p>The site itself still has no build step: <code>build:site</code> only copies the formula and data into <code>site/js/data.js</code>.</p>
   </div>
 </div></section>
 
@@ -267,7 +336,7 @@ python -m http.server 8080</pre>
   <p class="lede">Most people will open the link from Twitter or LinkedIn on a phone, so every scene was composed at 390 px first.</p>
   <div class="cards">
     <div class="card"><h3>Subtitle panels</h3><p>Story text sits in a glass panel pinned to the bottom like film subtitles, while the camera moves above it.</p></div>
-    <div class="card"><h3>Answer first</h3><p>In the forecast, the result card comes before the controls on phones, so the first thing you see is a speed and a sky.</p></div>
+    <div class="card"><h3>Controls first</h3><p>Since v0.6 the forecast goes controls, result, model list on phones; a slim result bar sticks to the top while you change settings.</p></div>
     <div class="card"><h3>Swipe the models</h3><p>The model list is a horizontal swipe row on phones instead of a wall of chips.</p></div>
     <div class="card"><h3>Lighter world</h3><p>Fewer flowers, grass blades and raindrops on small screens, pixel ratio capped at 1.6, rendering paused when the tab is hidden.</p></div>
     <div class="card"><h3>Share card</h3><p>"Share this forecast" opens the phone's share sheet with a one-line result; desktop copies it.</p></div>
@@ -277,46 +346,44 @@ python -m http.server 8080</pre>
 
 <section class="band"><div class="wrap grid2">
   <div>
-    <h2>Real or <em>sample</em>?</h2>
+    <h2>Real or <em>estimate</em>?</h2>
     <div class="scroll"><table style="margin-top:14px">
-      <thead><tr><th>Part</th><th>Status in v0.1</th></tr></thead>
+      <thead><tr><th>Part</th><th>Status in v0.6</th></tr></thead>
       <tbody>
-        <tr><td>Machine specs (memory, bandwidth)</td><td>Public figures</td></tr>
-        <tr><td>Prices</td><td>Rough Indian prices, illustration only</td></tr>
-        <tr><td>Model sizes</td><td>Public parameter counts</td></tr>
-        <tr><td>Speeds</td><td>Placeholder formula in <code>TC.estimate()</code></td></tr>
-        <tr><td>Community ledger</td><td>Sample rows</td></tr>
-        <tr><td>Hero stats (412 runs)</td><td>Sample</td></tr>
+        <tr><td>Machine specs</td><td>Public spec sheets</td></tr>
+        <tr><td>Model sizes</td><td>Hugging Face, synced</td></tr>
+        <tr><td>Prices</td><td>Live listings from Flipkart and Amazon India, weekly</td></tr>
+        <tr><td>Speeds</td><td>Measured where owners shared runs; labelled estimates elsewhere</td></tr>
+        <tr><td>Measured so far</td><td>RTX 5060 Laptop (2 models), Tesla T4 (9 models, 2 sessions)</td></tr>
+        <tr><td>Verified</td><td>None yet: needs 3 machines on 3 networks</td></tr>
       </tbody>
     </table></div>
-    <p class="note">The page says this in small print in the forecast and footer, so nobody mistakes it for measured data.</p>
   </div>
   <div>
     <h2>What's <em>next</em></h2>
-    <div class="phase"><b>v0.1 · site and film</b><div class="bar"><i class="done" style="width:100%">Done</i></div></div>
-    <div class="phase"><b>v0.2 · art hardware, compare</b><div class="bar"><i class="done" style="width:100%">Done, waiting for feedback</i></div></div>
-    <div class="phase"><b>Data and formula</b><div class="bar"><i style="width:30%">HF sync, calibration</i></div></div>
-    <div class="phase"><b>Blender models</b><div class="bar"><i style="width:22%">Only if needed</i></div></div>
-    <div class="phase"><b>Benchmark CLI</b><div class="bar"><i style="width:26%">Uploads, consensus</i></div></div>
-    <div class="phase"><b>Next.js move</b><div class="bar"><i style="width:18%">When data lands</i></div></div>
-    <p>The plain-HTML build is deliberate: fast to iterate on design. When the data pipeline exists, the same scenes move into Next.js with React Three Fiber.</p>
+    <div class="phase"><b>Site, film, design</b><div class="bar"><i class="done" style="width:100%">Done</i></div></div>
+    <div class="phase"><b>CLI, database, hosting</b><div class="bar"><i class="done" style="width:100%">Live</i></div></div>
+    <div class="phase"><b>Free cloud (T4)</b><div class="bar"><i class="done" style="width:100%">2 sessions</i></div></div>
+    <div class="phase"><b>More laptop runs</b><div class="bar"><i style="width:30%">RTX 5060: 12B, 14B, 20B next</i></div></div>
+    <div class="phase"><b>Compare, simpler on phones</b><div class="bar"><i class="done" style="width:100%">Head to head</i></div></div>
+    <div class="phase"><b>Own domain</b><div class="bar"><i style="width:10%">Namecheap</i></div></div>
+    <div class="phase"><b>llama.cpp in the CLI</b><div class="bar"><i style="width:8%">Later</i></div></div>
   </div>
 </div></section>
 
 <section class="band" style="background:var(--panel)"><div class="wrap">
   <h2>Things to <em>look at</em> for your feedback</h2>
   <ul class="check">
-    <li>Do the workstation and the card now read as the real products, while staying art?</li>
-    <li>Scroll through the two inside chapters. Is the pulse speed difference obvious?</li>
-    <li>Do the balloons work as models? Try the 16 / 8 / 4-bit buttons.</li>
-    <li>Forecast: pick RTX 5090 Laptop + Llama 3.3 70B at 8-bit. Are the storm card and its fixes clear?</li>
-    <li>Compare: which of Race, Forecast board and Speed map should be the default?</li>
-    <li>Community: does the dithered sky fit the rest of the site?</li>
+    <li>Open the forecast on a phone: does controls → result → model list feel right with the sticky bar?</li>
+    <li>Pick an "Estimate only" machine: is it obvious the number is a guess?</li>
+    <li>Free cloud → Tesla T4 → Gemma 3 27B: is "76% on GPU" clear?</li>
+    <li>Is the about page the right home for privacy, rules and versions?</li>
+    <li>Compare is now head to head: two machines, one model, two bars. Is the Measured / Estimate tag on each bar clear?</li>
   </ul>
 </div></section>
 
 <footer class="band foot"><div class="wrap">
-  <p>Tokencast v0.2 · hardware drawn as art, not product renders · not affiliated with NVIDIA, Hugging Face or any model maker. three.js is MIT licensed (<code>vendor/three-LICENSE.txt</code>).</p>
+  <p>Tokencast v0.6 · hardware drawn as art, not product renders · not affiliated with NVIDIA, Hugging Face or any model maker. three.js is MIT licensed (<code>vendor/three-LICENSE.txt</code>).</p>
   <p><a href="../index.html">← Back to the site</a></p>
 </div></footer>
 

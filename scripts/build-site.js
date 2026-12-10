@@ -17,7 +17,7 @@ const prices = JSON.parse(read('packages/core/data/prices.json'));
 // Website-only content (labels, sample ledger rows, the streaming text)
 const extras = {
   CTX: [2048, 4096, 8192, 16384, 32768, 131072],
-  CAT_LABEL: { laptop: 'Laptops', desktop: 'Desktop cards', workstation: 'AI workstations', cloud: 'Free cloud GPUs' },
+  CAT_LABEL: { laptop: 'Laptops', cloud: 'Free cloud GPUs', desktop: 'Desktop cards', workstation: 'AI workstations' },
   RUNS: [
     { hw: 'DGX Spark', model: 'gpt-oss-20b', engine: 'llama.cpp', tps: 81.9, runs: 7, status: 'ok' },
     { hw: 'RTX 5090', model: 'Llama 3.1 8B Q4', engine: 'llama.cpp', tps: 212.4, runs: 12, status: 'ok' },
@@ -41,7 +41,7 @@ ${core}
   var PRICES = ${JSON.stringify(prices)};
 
   // The site's original short field names, kept so app.js needs no changes.
-  TC.HW = HARDWARE.map(function (h) { return { id: h.id, cat: h.category, name: h.name, mem: h.memoryGB, bw: h.bandwidthGBs, tf: h.fp16Tflops, use: h.usableShare, price: h.priceLabelINR, _src: h }; });
+  TC.HW = HARDWARE.map(function (h) { return { id: h.id, cat: h.category, name: h.name, mem: h.memoryGB, bw: h.bandwidthGBs, tf: h.fp16Tflops, use: h.usableShare, price: h.priceLabelINR, listed: h.listed !== false, _src: h }; });
   TC.MODELS = MODELS.map(function (m) { return { id: m.id, name: m.name, hf: m.hf, total: m.totalB, active: m.activeB, kv: m.kvKBPerToken, n4: m.native4bit ? 1 : 0, use: m.use, _src: m }; });
   TC.CTX = X.CTX; TC.CAT_LABEL = X.CAT_LABEL; TC.RUNS = X.RUNS; TC.STREAM_TEXT = X.STREAM_TEXT;
   TC.SYSTEM_RAM_GB = DEFAULTS.spillLimitGB;

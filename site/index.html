@@ -9,7 +9,9 @@
 <meta property="og:title" content="Tokencast · know the speed before you spend">
 <meta property="og:description" content="A weather forecast for AI hardware. Clear skies when a model fits, clouds when it spills, a storm when it won't load.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="assets/og.png">
+<meta property="og:image" content="https://tokencast.pages.dev/assets/og.png">
+<meta property="og:url" content="https://tokencast.pages.dev/">
+<link rel="canonical" href="https://tokencast.pages.dev/">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -119,18 +121,18 @@
   <div class="duel-wrap">
     <div class="duel-head">
       <h2>Fast box or <em>big box?</em></h2>
+      <p>Two machines, one model. Real runs where owners shared them, estimates where not.</p>
     </div>
-    <div class="presets" id="presets" role="group" aria-label="Quick match-ups"></div>
-    <div class="pills">
-      <label class="mpill a"><span class="dot"></span><select id="duelA" aria-label="Machine A"></select></label>
-      <button class="swap" id="swapBtn" aria-label="Swap machines">⇄</button>
-      <label class="mpill b"><span class="dot"></span><select id="duelB" aria-label="Machine B"></select></label>
-    </div>
-    <div class="modelpick" id="cmpModels" role="group" aria-label="Model"></div>
-    <div class="card tg">
-      <div class="tgrid" id="tgrid"></div>
+    <div class="card hh">
+      <div class="hh-pick">
+        <label class="mpill a"><span class="dot"></span><select id="duelA" aria-label="Machine A"></select></label>
+        <button class="swap" id="swapBtn" aria-label="Swap machines">⇄</button>
+        <label class="mpill b"><span class="dot"></span><select id="duelB" aria-label="Machine B"></select></label>
+      </div>
+      <label class="hh-model"><span class="lbl">Model</span><select id="cmpModel"></select></label>
+      <div class="hh-bars" id="hhBars"></div>
       <p class="verdict" id="duelVerdict"></p>
-      <div class="tg-foot"><span class="fine" style="margin:0">Each dot is 2 tokens written in one second.</span><button class="btn btn-light" id="watchBtn" aria-expanded="false">Watch it write</button></div>
+      <button class="btn btn-light hh-watch" id="watchBtn" aria-expanded="false">Watch them write</button>
       <div class="race-box" id="raceBox" hidden>
         <div class="race" id="race"></div>
         <div class="race-foot"><p id="raceResult"></p><button class="btn btn-light" id="raceAgain">Run again</button></div>
@@ -150,7 +152,7 @@
       <div class="fc-controls card">
         <div class="lbl">Machine type</div>
         <div class="seg seg4" id="catSeg" role="group" aria-label="Machine type">
-          <button data-cat="laptop">Laptop</button><button data-cat="desktop">Desktop</button><button data-cat="workstation">Workstation</button><button data-cat="cloud">Free cloud</button>
+          <button data-cat="laptop">Laptop</button><button data-cat="cloud">Free cloud</button><button data-cat="desktop">Desktop</button><button data-cat="workstation">Workstation</button>
         </div>
         <label class="lbl" for="hwSel">Machine</label>
         <select id="hwSel"></select>
@@ -228,13 +230,16 @@
 
 <footer class="foot">
   <div class="foot-in">
-    <div>
-      <div class="logo"><img src="assets/logo.svg" alt="" width="38" height="38">Tokencast</div>
-      <p><span class="mono">token</span> + <em>forecast</em>. AI writes in tokens; we forecast how many per second your next machine will write.</p>
+    <div class="foot-top">
+      <div>
+        <div class="logo"><img src="assets/logo.svg" alt="" width="38" height="38">Tokencast</div>
+        <p><span class="mono">token</span> + <em>forecast</em>. How fast your next machine writes, before you buy it.</p>
+      </div>
+      <nav class="foot-links" aria-label="Footer">
+        <a href="#forecast">Forecast</a><a href="#compare">Compare</a><a href="#contribute">Add yours</a><a href="about.html">About &amp; data</a><a href="https://github.com/Shiva-2103/tokencast" rel="noopener">GitHub</a>
+      </nav>
     </div>
-    <div class="foot-links"><a href="#weather-clear">How it works</a><a href="#compare">Compare</a><a href="#forecast">Forecast</a><a href="#contribute">Add yours</a></div>
-    <p class="fine">Sharing is opt-in. A shared run holds the GPU, driver, engine, model and speeds, never prompts, files or your IP address (only a salted hash, used for daily limits). Shared numbers are open data under CC BY 4.0.</p>
-      <p class="fine">v0.5 · estimates from a simple formula, measured runs shared by owners · hardware drawn as art · not affiliated with NVIDIA or any model maker. © 2026 Tokencast.</p>
+    <p class="foot-line">v0.6 · open source (MIT) · open data (CC BY 4.0) · not affiliated with NVIDIA or any model maker</p>
   </div>
 </footer>
 

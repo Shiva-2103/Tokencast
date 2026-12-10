@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About Tokencast · how a number is born</title>
+<meta name="description" content="How Tokencast turns a formula and real runs from owners into a speed you can trust: what is shared, what never is, and the rules behind Measured and Verified.">
+<meta property="og:title" content="About Tokencast · how a number is born">
+<meta property="og:image" content="https://tokencast.pages.dev/assets/og.png">
+<link rel="canonical" href="https://tokencast.pages.dev/about.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm: the night side of the main site
+   IDEA a weather station's notice board: how readings are taken and checked
+   PICTURE the three-step path Forecast -> Measured -> Verified
+   COLOUR near-black ground, cream ink, marigold for real numbers, moss lines
+   TYPE Instrument Serif display + Inter Tight text + JetBrains Mono numbers
+   LAYOUT one 760px reading column; the path runs across on laptop, down on phone */
+:root{--night:#07090b;--card:#0e1510;--line:#223024;--ink:#e8efe6;--mute:#a3b39f;--mari:#f2a516;--mari2:#f7c65e;--no:#ff9b8a;--gut:max(5vw,16px)}
+*{box-sizing:border-box}
+html{background:var(--night);color-scheme:dark}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.65 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--mari2);text-underline-offset:3px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(var(--gut),env(safe-area-inset-right,0px)) 0 max(var(--gut),env(safe-area-inset-left,0px))}
+header.top{position:sticky;top:0;z-index:5;background:rgba(7,9,11,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #141c16;padding-top:env(safe-area-inset-top,0px)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:60px}
+.logo{display:inline-flex;align-items:center;gap:9px;font:italic 400 24px/1 "Instrument Serif",serif;color:#fff;text-decoration:none}
+.logo img{width:32px;height:32px}
+.back{font-size:14px;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:8px 14px}
+h1{font:400 clamp(40px,8vw,60px)/1.02 "Inter Tight",sans-serif;letter-spacing:-.03em;margin:56px 0 14px}
+h1 em,h2 em{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400}
+.lede{font-size:18px;color:#cfdccc;max-width:60ch;margin:0}
+.live{margin:18px 0 0;font:500 13px "JetBrains Mono",monospace;color:var(--mute)}
+.live b{color:var(--mari2);font-weight:500}
+section{padding:44px 0;border-top:1px solid #141c16}
+section:first-of-type{border-top:0}
+h2{font:400 30px/1.1 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:0 0 14px}
+p{margin:0 0 12px;max-width:66ch}
+.mono{font-family:"JetBrains Mono",monospace}
+/* the path */
+.path{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:12px}
+@media(min-width:700px){.path{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.path li{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0;position:relative}
+.path .k{display:inline-block;font:500 10.5px/1 "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:99px;border:1px solid #3a4a3b;color:var(--mute)}
+.path .k.meas{background:rgba(242,165,22,.18);border-color:transparent;color:var(--mari2)}
+.path .k.ver{background:var(--mari);border-color:transparent;color:#111}
+.path .n{display:block;font:600 34px/1 "Inter Tight",sans-serif;letter-spacing:-.03em;margin:16px 0 4px;font-variant-numeric:tabular-nums}
+.path .n small{font-size:14px;font-weight:400;color:var(--mute);letter-spacing:0;margin-left:4px}
+.path li:nth-child(2) .n,.path li:nth-child(3) .n{color:var(--mari2)}
+.path p{font-size:14px;color:#cfdccc;margin:6px 0 0}
+.example{margin:14px 0 0;font-size:13.5px;color:var(--mute)}
+/* weather */
+.wx{display:grid;gap:10px;margin-top:18px}
+.wx div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid #141c16}
+.wx svg{width:36px;height:36px}
+.wx b{display:block;font-weight:600}
+.wx span{font-size:14.5px;color:#cfdccc}
+/* privacy */
+.pv{display:grid;gap:10px;margin:18px 0}
+.pv p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+.pv .lab{min-width:112px;font:500 11px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mari2)}
+.pv .lab.no{color:var(--no)}
+.pv i{font-style:normal;font-size:13px;padding:4px 11px;border-radius:99px;background:#18241a;border:1px solid var(--line)}
+.pv .no + span i{background:transparent;color:#ffb8ab;border-color:rgba(255,155,138,.4);text-decoration:line-through}
+/* rules */
+.rules{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:0}
+.rules li{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid #141c16;font-size:15px}
+.rules li b{font-weight:600}
+.rules li span{color:#cfdccc}
+@media(max-width:560px){.rules li{grid-template-columns:1fr;gap:4px}}
+code{font:13.5px "JetBrains Mono",monospace;background:#101812;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mari2)}
+/* versions */
+.ver{list-style:none;padding:0;margin:16px 0 0}
+.ver li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:10px 0;font-size:15px;border-bottom:1px solid #141c16}
+.ver li b{font:500 14px "JetBrains Mono",monospace;color:var(--mari2)}
+.ver li span{color:#cfdccc}
+footer{padding:36px 0 calc(env(safe-area-inset-bottom,0px) + 40px);border-top:1px solid #141c16;font-size:13px;color:#7f8c86}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="./"><img src="assets/logo.svg" alt="">Tokencast</a>
+  <a class="back" href="./#forecast">Open the forecast</a>
+</div></header>
+
+<main class="wrap">
+  <section>
+    <h1>How a number <em>is born</em></h1>
+    <p class="lede">Every speed on Tokencast starts as a forecast from a simple formula. It becomes real when an owner runs the model on their own machine and shares the result.</p>
+    <p class="live" id="live">Live: loading…</p>
+  </section>
+
+  <section>
+    <h2>Three steps, <em>one number</em></h2>
+    <p>Speed comes mostly from memory. To write each word, the machine reads the model's weights once. So speed ≈ how fast the memory moves ÷ how much it has to read.</p>
+    <ol class="path">
+      <li><span class="k">Estimate</span><span class="n">45.8<small>tok/s</small></span><p>The formula, from the machine's spec sheet and the model's size. Shown for every listed machine, marked "Estimate".</p></li>
+      <li><span class="k meas">Measured</span><span class="n">51.5<small>tok/s</small></span><p>An owner ran <code>tokencast bench</code>: a warm-up and three answers, the middle one kept. One run is enough to show it.</p></li>
+      <li><span class="k ver">Verified</span><span class="n">3<small>machines agree</small></span><p>Three machines on three different networks land within 15% of each other.</p></li>
+    </ol>
+    <p class="example">The real example above: Llama 3.1 8B on an RTX 5060 laptop. The formula said 45.8, the laptop wrote 51.5.</p>
+  </section>
+
+  <section>
+    <h2>The <em>weather</em></h2>
+    <div class="wx">
+      <div><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="7" fill="#f2a516"/><g stroke="#f2a516" stroke-width="2.4" stroke-linecap="round"><path d="M18 3v4M18 29v4M3 18h4M29 18h4M7.4 7.4l2.8 2.8M25.8 25.8l2.8 2.8M7.4 28.6l2.8-2.8M25.8 10.2l2.8-2.8"/></g></svg><p><b>Clear</b><span>The model fits in the graphics card's memory. Full speed.</span></p></div>
+      <div><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="13" cy="13" r="6" fill="#f2a516"/><path d="M9 28h18a6 6 0 0 0 0-12 8 8 0 0 0-15 2.5A5 5 0 0 0 9 28z" fill="#dfe7ee" stroke="#9fb0bd"/></svg><p><b>Cloudy</b><span>Too big for the card, so part of it sits in system RAM. Still runs, much slower.</span></p></div>
+      <div><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M8 22h20a6 6 0 0 0 0-12 8 8 0 0 0-15 2.5A5 5 0 0 0 8 22z" fill="#5d6b78"/><path d="M19 22l-4 7h5l-3 6" fill="none" stroke="#f2a516" stroke-width="2.4" stroke-linejoin="round"/></svg><p><b>Storm</b><span>Far too big for the card and the RAM together. It won't load.</span></p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What a shared run <em>holds</em></h2>
+    <p>Sharing is opt-in. The tool runs on your machine and asks before anything leaves it.</p>
+    <div class="pv">
+      <p><span class="lab">Shared</span><span><i>GPU name</i> <i>Driver</i> <i>Engine version</i> <i>Model</i> <i>Speeds</i> <i>RAM size</i> <i>OS version</i></span></p>
+      <p><span class="lab no">Never shared</span><span><i>Prompts</i> <i>Answers</i> <i>Files</i> <i>IP address</i> <i>Your name</i></span></p>
+    </div>
+    <p>Your IP address is turned into a salted hash on the server, used only to count runs per network for the daily limit. Your device gets a random key so your runs group together; it says nothing about you.</p>
+    <p>Shared numbers are open data under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. The summaries are public at <code>/api/stats</code>.</p>
+  </section>
+
+  <section>
+    <h2>The <em>rules</em></h2>
+    <ul class="rules">
+      <li><b>Only the tool counts</b><span>Numbers come from <code>tokencast bench</code>, not typed in. The server re-reads the GPU name and the model, and checks the speed against its own forecast.</span></li>
+      <li><b>Far-off runs wait</b><span>A run over 3× faster or under a quarter of the server's own forecast is held for a look before it shows.</span></li>
+      <li><b>Partly in RAM</b><span>On laptops and desktops, runs where the model didn't fully fit on the card are kept but not shown: their speed depends on that computer's RAM and CPU.</span></li>
+      <li><b>Free cloud GPUs</b><span>Kaggle and Colab hand out the same machine to everyone, so partly-in-RAM runs count there. They stay at Measured: every session is a new machine, so one person could look like three.</span></li>
+      <li><b>Limits</b><span>20 runs a day from one machine, 40 from one network.</span></li>
+      <li><b>Which machines show</b><span>About ten popular machines are always listed. Any other GPU appears the day someone shares a run from it.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Add <em>yours</em></h2>
+    <p>Five minutes on a machine with an NVIDIA GPU: install <a href="https://nodejs.org" rel="noopener">Node.js</a> and <a href="https://ollama.com/download" rel="noopener">Ollama</a>, pull a model, then run:</p>
+    <p><code>npx tokencast bench</code></p>
+    <p>Or measure a free Tesla T4 with the <a href="https://github.com/Shiva-2103/tokencast/tree/main/kaggle" rel="noopener">Kaggle notebook</a>.</p>
+  </section>
+
+  <section>
+    <h2>Versions</h2>
+    <ul class="ver">
+      <li><b>v0.6</b><span>Free cloud tab with the Tesla T4, formula tuned from two Kaggle sessions, speed ranges, real data first, about ten listed machines.</span></li>
+      <li><b>v0.5</b><span>Live numbers: the <code>tokencast</code> CLI on npm, Supabase behind it, the site on Cloudflare Pages, India prices from Flipkart and Amazon.</span></li>
+      <li><b>v0.4</b><span>The design build: the 3D scroll film, weather states and the forecast tool, on sample data.</span></li>
+    </ul>
+    <p style="margin-top:14px">How it's built: <a href="docs/build.html">build notes</a> · <a href="https://github.com/Shiva-2103/tokencast" rel="noopener">source on GitHub</a>.</p>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 Tokencast · open source (MIT)</span>
+  <span>Hardware drawn as art · not affiliated with NVIDIA or any model maker</span>
+</div></footer>
+
+<script>
+// Live counts from the cached summaries (Cloudflare /api/stats). Text only, never markup.
+(function () {
+  var el = document.getElementById('live');
+  fetch('/api/stats').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+    var rows = (d && d.setups) || [], hw = {}, runs = 0, ver = 0;
+    rows.forEach(function (x) { hw[x.hardware_id] = 1; runs += Number(x.runs) || 0; if (x.verified) ver++; });
+    var n = Object.keys(hw).length;
+    el.textContent = '';
+    var add = function (t, b) { var s = document.createElement(b ? 'b' : 'span'); s.textContent = t; el.appendChild(s); };
+    add('Live: '); add(String(rows.length), 1); add(' setups measured from '); add(String(runs), 1);
+    add(' shared runs on '); add(String(n), 1); add(n === 1 ? ' machine type' : ' machine types');
+    add(' · '); add(String(ver), 1); add(' Verified');
+  }).catch(function () { el.textContent = 'Live counts appear on the live site.'; });
+})();
+</script>
+</body>
+</html>

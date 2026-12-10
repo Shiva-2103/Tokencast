@@ -1,0 +1,216 @@
+# Tokencast · Technical guide
+
+## ***Overview***
+
+Tokencast forecasts how fast an AI model writes on a machine, in tokens per second (tok/s), and replaces the forecast with real runs shared by owners.
+
+| Part | Folder | What it does |
+|---|---|---|
+| Core formula | `packages/core` | The one formula, plus the curated data: `hardware.json`, `models.json`, `calibration.json`, `prices.json`. |
+| CLI | `packages/cli` | `npx tokencast`: detects the GPU, forecasts every model, measures real speed with Ollama, asks before sharing. |
+| Database | `supabase` | The `runs` table, the public `setup_stats` summary and the `submit-run` upload function. |
+| Website | `site` | The 3D scroll site, `about.html`, and the `/api/stats` cache function. |
+| Kaggle | `kaggle` | A notebook that measures 9 models on a free Tesla T4. |
+| Scripts | `scripts` | Site build (copies the core into the site, CLI and server), Hugging Face sync, price sync. |
+
+> The formula in one line: to write each token, the machine reads the model's active weights once. So **speed ≈ usable memory bandwidth ÷ bytes read per token**, plus a small fixed cost per token.
+
+---
+
+## ***How a number is born***
+
+| Step | Example: RTX 5060 Laptop + Llama 3.1 8B, 4-bit, 4K context |
+|---|---|
+| Bytes per token | 8 B params × 0.6 bytes + half the conversation cache ≈ 5.07 GB |
+| Usable bandwidth | 384 GB/s × 0.7 = 269 GB/s |
+| Time per token | 5.07 ÷ 269 = 18.9 ms, + 3 ms fixed cost |
+| Forecast | 1 ÷ 0.0219 s ≈ **45.8 tok/s** |
+| Measured | `tokencast bench`: a warm-up, then 3 answers of 256 tokens, the median kept: **51.5 tok/s** |
+
+| Weather | Meaning |
+|---|---|
+| ☀️ Clear | The model fits in GPU memory. Full speed. |
+| ⛅ Cloudy | Part of it spills into system RAM. The spilled part is read at RAM speed. |
+| ⛈️ Storm | Doesn't fit even with RAM. It won't load. |
+
+| Badge | Meaning |
+|---|---|
+| Estimate | Only the formula. |
+| Measured | At least one run from `tokencast bench`. The site shows the median, the number of runs and machines, and the range once machines disagree. |
+| Verified | 3+ machines on 3+ networks within ±15% of the median. Never on cloud GPUs. |
+
+> **Median, simply:** line up all the measured speeds and take the middle one. If five people get 41, 42, 43, 44 and 90 (a broken run), the median is 43. One odd result can't drag it.
+
+---
+
+## ***Calibration***
+
+`packages/core/data/calibration.json` holds the tuning knobs. `default` applies everywhere; `hardware.<id>` overrides it for one machine.
+
+| Knob | Default | What it means |
+|---|---|---|
+| `bandwidthEfficiency` | 0.7 | Share of the spec-sheet memory speed real engines reach |
+| `overheadMs` | 3 | Fixed cost per token |
+| `engineMemoryGB` | 1.2 | Memory the engine needs beside the model |
+| `ramBandwidthGBs` | 60 | Speed for the part that spills into system RAM |
+| `moeEfficiency` | 1 | Share of the GPU road MoE models keep (expert routing costs some cards speed) |
+
+| Machine | Override | Why |
+|---|---|---|
+| Tesla T4 | RAM 20 GB/s, engine 0.5 GB, MoE 0.48; usable memory 96% | Two Kaggle sessions, Dec 2026. Dense models that fit matched the default formula; MoE models ran at about half speed; the 4-core Kaggle VM moves spilled layers at ~20 GB/s. Both sessions hit the 70 W power cap (700–930 MHz instead of 1,590), never a heat limit. |
+
+> Only tune from at least two independent sessions. One T4 session ran 15–50% slower than the other on the same models; it was a different physical card.
+
+---
+
+## ***Setup***
+
+Needs **Node.js 18.17 or newer**.
+
+```bash
+npm install          # links the core into the CLI, installs the test database
+npm test             # formula, CLI, Hugging Face sync, prices, database, upload checks, site cache
+```
+
+### CLI from the repo
+
+```bash
+npm run cli                       # detect your GPU and forecast every model
+npm run cli -- --gpu l5090        # pretend you have a different GPU (never shared)
+npm run cli -- bench              # measure the Ollama models you have pulled
+npm run cli -- bench llama3.1:8b  # measure one model
+npm run cli -- history            # your past runs (saved in ~/.tokencast)
+```
+
+> `--share` says yes to sharing in advance (needed in notebooks), `--no-share` says no. `config set api-url off` turns sharing off; `config set api-url default` turns it back on.
+
+### Rebuild generated files
+
+```bash
+npm run build:site
+```
+
+It regenerates `site/js/data.js`, `supabase/functions/_shared/forecast.js` and `packages/cli/core/` from `packages/core`. CI fails if they are out of date.
+
+### Refresh model facts from Hugging Face
+
+```bash
+$env:HF_TOKEN="hf_xxx"               # PowerShell
+npm run sync -- --dry-run
+npm run sync
+```
+
+---
+
+## ***Architecture***
+
+```mermaid
+flowchart LR
+  A["Your machine<br/>tokencast bench"] -->|"one run, ~1 KB"| B["Supabase<br/>submit-run"]
+  B --> C[("runs<br/>private")]
+  C --> D["setup_stats<br/>public summary"]
+  D --> E["Cloudflare<br/>/api/stats · 5 min cache"]
+  E --> F["tokencast.pages.dev"]
+```
+
+| Step | Where | What happens |
+|---|---|---|
+| 1. Measure | User's machine | `tokencast bench` times Ollama. Nothing leaves the machine unless the user says yes. |
+| 2. Upload | Edge Function `submit-run` | Checks every field, works out the hardware from the GPU name itself, computes its own forecast and holds runs over 3× faster or under ¼ of it. 20 runs a day per machine, 40 per network. |
+| 3. Store | `runs` table | Row Level Security with no public policies. Salted hashes of the device key and network; never the IP, prompt or answer. |
+| 4. Summarise | `setup_stats` view | Median, run count, machines, min/max, lowest GPU share, per machine + model + precision + engine. Partly-in-RAM runs are left out, except on cloud machines. |
+| 5. Serve | Pages Function `/api/stats` | Caches the summary for 5 minutes. |
+| 6. Show | `site/js/live.js` | Measured machines come first; listed machines without runs show labelled estimates. |
+
+> The website and CLI only hold the Supabase **publishable** key, which can read the summaries and nothing else. See `SECURITY.md`.
+
+### Which machines the site shows
+
+`hardware.json` knows every supported GPU, so the CLI and server can match any run. Machines with `"listed": true` (about ten popular buyer choices in India) always show on the site; the others appear automatically once someone shares a run from one.
+
+### Free-plan limits
+
+| Service | Limit | How Tokencast stays inside it |
+|---|---|---|
+| Supabase | Pauses after 7 days without activity | `keep-alive.yml` reads the summary every 3 days |
+| Supabase | 5 GB egress, 500 MB database, 500k function calls a month | Site reads go through the 5-minute cache; one run is about 1 KB |
+| Cloudflare Pages | 500 builds a month; 100k Function requests a day | One build per push; if the quota runs out the site still shows estimates |
+| SerpApi | 250 searches a month | One refresh of the listed machines is about 20 searches, weekly |
+| GitHub Actions | Scheduled workflows stop after 60 days without commits | Any commit restarts them |
+
+---
+
+## ***Database (Supabase)***
+
+| Migration | What it adds |
+|---|---|
+| `20261208000000_runs.sql` | `runs` table, `setup_stats` view |
+| `20261208120000_hardening.sql` | Network hashes; Verified needs 3 networks |
+| `20261209120000_grants.sql` | Rights for the upload function |
+| `20261209130000_reported_runs.sql` | `source` column, `reported_stats` (website pastes, now switched off) |
+| `20261210180000_cloud_and_range.sql` | `cloud_hardware` list; cloud machines never Verified, partly-in-RAM cloud runs count; `min_vram_share`, `cloud` columns |
+
+```bash
+npx supabase login
+npx supabase link --project-ref <20-letter ref>
+npx supabase db push
+npx supabase secrets set DEVICE_SALT=<long random text>
+npx supabase functions deploy submit-run --use-api
+```
+
+> After pulling changes: `db push`, then `functions deploy submit-run --use-api`.
+
+---
+
+## ***Website (Cloudflare Pages)***
+
+| Setting | Value |
+|---|---|
+| Create | Workers & Pages → Create → **Pages** → Connect to Git (not the Worker flow) |
+| Build command | empty |
+| Root directory | `site` |
+| Build output | `.` |
+
+Every push to `main` redeploys. `site/functions/api/stats.js` becomes `/api/stats`; `site/_headers` adds security headers.
+
+---
+
+## ***Prices***
+
+Real Indian prices through [SerpApi](https://serpapi.com): Flipkart and Amazon India for laptops and cards, Google Shopping India for workstations. Filters keep only listings that really are that GPU (no "Ti" in a non-Ti search, no imports, refurbished stock or bundles). Stored as lowest and typical price in `prices.json`.
+
+```bash
+$env:SERPAPI_KEY="xxxx"; npm run prices
+node scripts/price-sync.js l5060 --dry-run
+```
+
+> The weekly GitHub Action needs the `SERPAPI_KEY` repository secret.
+
+---
+
+## ***Kaggle (Tesla T4)***
+
+`kaggle/tokencast-t4.ipynb` installs Ollama, Node and Tokencast, then measures 9 models on **one** T4 (`CUDA_VISIBLE_DEVICES=0`): biggest first, a cool-down to 55 °C before each, and a GPU log every second (temperature, clock, power, throttle reason). Run it with **Save Version → Save & Run All**, then download `t4-summary.csv` from Output.
+
+---
+
+> **Issues Faced & Resolutions**
+>
+> - **Cloudflare opened the Worker flow:** a Worker can't run `site/functions`; use Create → Pages.
+> - **`npm publish` gave E404:** the npm login had expired; `npm login` again.
+> - **New version not found right after publishing:** npm's local cache; `--prefer-online`.
+> - **T4 slower than forecast in session 1:** a slow physical card; session 2 matched. Each Kaggle session is a different card.
+> - **MoE "99% on GPU" but GPU idle:** Ollama's GPU share doesn't tell the whole story for MoE on the T4; the GPU log did.
+> - **`db push` tried a local database:** link the project first, or add `--remote` on older CLIs.
+> - **Anyone can upload:** the server re-derives the hardware, checks the model, uses its own forecast for outliers, and Verified needs 3 networks.
+{.is-danger}
+
+> **Useful Links**
+>
+> - Ollama API: https://github.com/ollama/ollama/blob/main/docs/api.md
+> - Supabase CLI: https://supabase.com/docs/guides/local-development/cli/getting-started
+> - Cloudflare Pages Functions: https://developers.cloudflare.com/pages/functions/
+> - Kaggle notebooks: https://www.kaggle.com/docs/notebooks
+{.is-info}
+
+-----

@@ -127,7 +127,8 @@ export async function run(argv = process.argv.slice(2), env = process.env) {
   const key = env.SERPAPI_KEY;
   if (!key && !fixtures) { console.error('Set SERPAPI_KEY (free at serpapi.com) or pass --fixtures.'); process.exitCode = 1; return null; }
 
-  const hw = JSON.parse(readFileSync(HW_FILE, 'utf8')).hardware.filter(h => h.category !== 'cloud' && (!ids.length || ids.includes(h.id)));  // cloud GPUs are free, nothing to price
+  const hw = JSON.parse(readFileSync(HW_FILE, 'utf8')).hardware.filter(h => ids.length ? ids.includes(h.id)
+    : h.category !== 'cloud' && h.listed !== false);  // free cloud GPUs have no price; unlisted machines aren't shown
   const out = existsSync(OUT_FILE) ? JSON.parse(readFileSync(OUT_FILE, 'utf8')) : {};
   out.source = 'Flipkart and Amazon India (laptops, cards), Google Shopping India (workstations), via SerpApi';
   out.currency = 'INR';

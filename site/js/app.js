@@ -8,6 +8,13 @@
   const smooth = x => x * x * (3 - 2 * x);
   const gb = n => n >= 100 ? Math.round(n) + ' GB' : n.toFixed(n < 10 ? 1 : 0) + ' GB';
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  // A machine is "measured" once any owner run for it is live. Listed machines show always;
+  // the rest appear the day someone shares a run from one.
+  const measuredHw = id => !!(TC.live && TC.live.rows && TC.live.rows.some(x => x.hardware_id === id));
+  const shownHw = cat => TC.HW.filter(h => (h.listed || measuredHw(h.id)) && (!cat || h.cat === cat))
+    .sort((x, y) => measuredHw(y.id) - measuredHw(x.id));
+  const hwOpt = (h, mem, tag = true) => `<option value="${h.id}">${esc(h.name)}${mem ? ` · ${h.mem} GB` : ''}${tag && measuredHw(h.id) ? ' · measured' : ''}</option>`;
+  const hwGroups = (mem, tag = true) => Object.keys(TC.CAT_LABEL).map(c => { const l = shownHw(c); return l.length ? `<optgroup label="${esc(TC.CAT_LABEL[c])}">${l.map(h => hwOpt(h, mem, tag)).join('')}</optgroup>` : ''; }).join('');
 
   /* ---------- weather icons ---------- */
   const rays = [0, 45, 90, 135, 180, 225, 270, 315].map(a => { const r = a * Math.PI / 180; return `<line x1="${(30 + 18 * Math.cos(r)).toFixed(1)}" y1="${(30 + 18 * Math.sin(r)).toFixed(1)}" x2="${(30 + 25 * Math.cos(r)).toFixed(1)}" y2="${(30 + 25 * Math.sin(r)).toFixed(1)}"/>`; }).join('');
@@ -176,7 +183,8 @@
 
   /* ---------- hero mini forecast ---------- */
   const hHw = $('#hHw'), hMd = $('#hMd');
-  hHw.innerHTML = Object.keys(TC.CAT_LABEL).map(c => `<optgroup label="${esc(TC.CAT_LABEL[c])}">${TC.HW.filter(h => h.cat === c).map(h => `<option value="${h.id}">${esc(h.name)}</option>`).join('')}</optgroup>`).join('');
+  const fillHeroHw = () => { const v = hHw.value; hHw.innerHTML = hwGroups(false); if (v) hHw.value = v; };
+  fillHeroHw();
   hMd.innerHTML = TC.MODELS.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
   hHw.value = 'l5060'; hMd.value = 'l8';
   function renderHero() {
@@ -217,8 +225,12 @@
   const hwSel = $('#hwSel'), mdSel = $('#mdSel'), ctxSel = $('#ctxSel');
   mdSel.innerHTML = TC.MODELS.map(m => `<option value="${m.id}">${esc(m.name)} · ${m.total}B</option>`).join('');
   function fillHw() {
-    const list = TC.HW.filter(h => h.cat === st.cat);
-    hwSel.innerHTML = list.map(h => `<option value="${h.id}">${esc(h.name)} · ${h.mem} GB</option>`).join('');
+    const list = shownHw(st.cat), cur = TC.hw(st.hw);
+    if (cur && cur.cat === st.cat && !list.includes(cur)) list.push(cur);     // a deep link to an unlisted machine
+    const meas = list.filter(h => measuredHw(h.id)), est = list.filter(h => !measuredHw(h.id));
+    hwSel.innerHTML = meas.length
+      ? `<optgroup label="Measured by owners">${meas.map(h => hwOpt(h, true)).join('')}</optgroup>` + (est.length ? `<optgroup label="Estimate only">${est.map(h => hwOpt(h, true)).join('')}</optgroup>` : '')
+      : est.map(h => hwOpt(h, true)).join('');
     if (!list.find(h => h.id === st.hw)) st.hw = list[0].id;
     hwSel.value = st.hw;
   }
@@ -229,7 +241,7 @@
     if (r.state === 'storm') {
       const fit = TC.MODELS.filter(mm => TC.estimate(h, mm, st.q, ctx).state === 'clear').sort((x, y) => y.total - x.total)[0];
       if (fit) out.push({ act: `md:${fit.id}`, wx: 'clear', t: `Largest that fits: ${fit.name}`, s: `${TC.fmt(TC.estimate(h, fit, st.q, ctx).tps)} tok/s` });
-      const mach = TC.HW.map(hh => ({ hh, rr: TC.estimate(hh, m, st.q, ctx) })).filter(o => o.rr.state === 'clear').sort((x, y) => x.hh.mem - y.hh.mem || y.rr.tps - x.rr.tps)[0];
+      const mach = shownHw().map(hh => ({ hh, rr: TC.estimate(hh, m, st.q, ctx) })).filter(o => o.rr.state === 'clear').sort((x, y) => x.hh.mem - y.hh.mem || y.rr.tps - x.rr.tps)[0];
       if (mach) out.push({ act: `hw:${mach.hh.id}`, wx: 'clear', t: `Runs on ${mach.hh.name}`, s: `${TC.fmt(mach.rr.tps)} tok/s` });
     }
     return out.slice(0, 3);
@@ -238,7 +250,7 @@
     const x = TC.live && TC.live.get(h.id, mm.id, st.q);
     if (x) return `<b class="meas" title="Measured by owners">${TC.fmt(x.median_tps)} t/s</b>`;
     const y = TC.live && TC.live.getReported(h.id, mm.id, st.q);
-    return y ? `<b class="rep" title="Reported by owners">${TC.fmt(y.median_tps)} t/s</b>` : `<b>${TC.fmt(rr.tps)} t/s</b>`;
+    return y ? `<b class="rep" title="Reported by owners">${TC.fmt(y.median_tps)} t/s</b>` : `<b class="est" title="Estimate from the formula">≈ ${TC.fmt(rr.tps)} t/s</b>`;
   }
   // "range 26.8–38.8" once machines disagree; "76% on GPU" when part of the model sat in RAM
   function measExtra(x) {
@@ -309,9 +321,16 @@
     const q = +qs.get('q'); if ([4, 8, 16].includes(q)) st.q = q;
     const c = TC.CTX.indexOf(+qs.get('ctx')); if (c >= 0) st.ctx = c; }
   fillHw(); render();
+  // machine types with real runs come first; Laptop stays first as the one most visitors want
+  function orderCats() {
+    const seg = $('#catSeg'), base = ['laptop', 'cloud', 'desktop', 'workstation'], n = {};
+    (TC.live.rows || []).forEach(x => { const h = TC.hw(x.hardware_id); if (h) n[h.cat] = (n[h.cat] || 0) + 1; });
+    const order = base.slice(1).sort((a, b) => (n[b] || 0) - (n[a] || 0) || base.indexOf(a) - base.indexOf(b));
+    ['laptop', ...order].forEach(c => { const b = seg.querySelector(`[data-cat="${c}"]`); if (b) seg.appendChild(b); });
+  }
   const onLive = () => {
     const l = TC.live; if (!l || l.status !== 'ok') return;
-    render(); renderHero();
+    orderCats(); fillHw(); fillHeroHw(); fillDuel(); render(); renderHero(); renderCompare();
     if (l.setups || l.reported) $('#liveNote').innerHTML = `<b>${l.setups}</b> setup${l.setups === 1 ? '' : 's'} measured and <b>${l.reported}</b> reported by owners, on <b>${l.machines}</b> machine type${l.machines === 1 ? '' : 's'}. <a href="#contribute">Add yours</a>`;
   };
   if (TC.live) TC.live.ready.then(onLive);
@@ -364,37 +383,34 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { closeMenu(); shareBtn.focus(); } });
 
   /* ---------- compare: token grid (+ watch it write) ---------- */
-  const CM = ['l8', 'q14', 'o20', 'q32', 'l70', 'o120'];
-  const cmp = { a: 'd5090', b: 'spark', model: 'q32' };
-  const PRESETS = [['Gaming card vs workstation', 'd5090', 'spark'], ['Two laptops', 'l5060', 'l5090'], ['Laptop vs desktop card', 'l5060', 'd5090']];
-  const dA = $('#duelA'), dB = $('#duelB');
-  const opts = Object.keys(TC.CAT_LABEL).map(c => `<optgroup label="${esc(TC.CAT_LABEL[c])}">${TC.HW.filter(h => h.cat === c).map(h => `<option value="${h.id}">${esc(h.name)} · ${h.mem} GB</option>`).join('')}</optgroup>`).join('');
-  dA.innerHTML = dB.innerHTML = opts;
-  const est4 = (hid, mid) => TC.estimate(TC.hw(hid), TC.model(mid), 4, 8192);
-  const GRID = 120;
-  function overall() {
-    const A = TC.hw(cmp.a), B = TC.hw(cmp.b), ra = CM.map(id => est4(cmp.a, id)), rb = CM.map(id => est4(cmp.b, id));
-    const winsA = ra.filter((r, n) => r.state !== 'storm' && (rb[n].state === 'storm' || r.tps > rb[n].tps)).length;
-    const winsB = rb.filter((r, n) => r.state !== 'storm' && (ra[n].state === 'storm' || r.tps > ra[n].tps)).length;
-    return `Across six models: ${esc(A.name)} wins ${winsA}, ${esc(B.name)} wins ${winsB}.`;
+  const cmp = { a: 'l5060', b: 't4', model: 'l8' };
+  const dA = $('#duelA'), dB = $('#duelB'), cmpModel = $('#cmpModel');
+  const fillDuel = () => { dA.innerHTML = dB.innerHTML = hwGroups(false, false); dA.value = cmp.a; dB.value = cmp.b; };
+  fillDuel();
+  cmpModel.innerHTML = TC.MODELS.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  // one side of the match: the measured median when owners shared runs, else the 4K estimate
+  function side(k) {
+    const h = TC.hw(cmp[k]), m = TC.model(cmp.model), r = TC.estimate(h, m, 4, 4096);
+    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, 4) : null;
+    return { k, h, r, meas, tps: r.state === 'storm' ? 0 : meas ? meas.median_tps : r.tps };
   }
   function renderCompare() {
-    dA.value = cmp.a; dB.value = cmp.b;
-    $('#presets').innerHTML = PRESETS.map(([t, a, b], n) => `<button data-p="${n}" aria-pressed="${cmp.a === a && cmp.b === b}">${esc(t)}</button>`).join('');
-    $('#cmpModels').innerHTML = CM.map(id => `<button data-md="${id}" aria-pressed="${id === cmp.model}">${esc(TC.model(id).name)}</button>`).join('');
-    const m = TC.model(cmp.model);
-    const cols = ['a', 'b'].map(k => { const h = TC.hw(cmp[k]), r = est4(cmp[k], cmp.model); return { k, h, r }; });
-    $('#tgrid').innerHTML = cols.map(({ k, h, r }) => {
-      const on = r.state === 'storm' ? 0 : Math.min(GRID, Math.round(r.tps / 2)), extra = r.state === 'storm' ? 0 : Math.round(r.tps / 2) - GRID;
-      let dots = ''; for (let n = 0; n < GRID; n++) dots += `<i class="${n < on ? 'on' : ''}" style="--d:${on ? Math.round(n / on * 1000) : 0}ms"></i>`;
-      return `<div class="tcol ${k}" data-state="${r.state}"><div class="tname"><span class="dot"></span><b>${esc(h.name)}</b><span class="wxicon">${ICON[r.state]}</span></div>
-        ${r.state === 'storm' ? `<div class="tnum no">Won't load</div><div class="tsub">Needs ${gb(r.need)}, has ${gb(r.usable)}</div>` : `<div class="tnum mono">${TC.fmt(r.tps)} <small>tok/s</small></div><div class="tsub">${r.state === 'cloud' ? 'Cloudy: spills into RAM' : 'tokens written in 1 second'}${extra > 0 ? ` · +${extra * 2} more` : ''}</div>`}
-        <div class="dots tdots${r.state === 'storm' ? ' dead' : ''}">${dots}</div></div>`; }).join('');
+    dA.value = cmp.a; dB.value = cmp.b; cmpModel.value = cmp.model;
+    const m = TC.model(cmp.model), cols = [side('a'), side('b')], top = Math.max(...cols.map(c => c.tps), 1);
+    $('#hhBars').innerHTML = cols.map(c => {
+      const tag = c.meas ? `<span class="hh-src meas">${c.meas.verified ? 'Verified' : 'Measured'}</span>` : c.r.state === 'storm' ? '' : '<span class="hh-src">Estimate</span>';
+      const num = c.r.state === 'storm' ? `<b class="hh-no">Won't load</b>` : `<b class="mono">${c.meas ? '' : '≈ '}${TC.fmt(c.tps)}</b><small>tok/s</small>`;
+      const note = c.r.state === 'storm' ? `Needs ${gb(c.r.need)}, has ${gb(c.r.usable)}` : c.r.state === 'cloud' ? 'Part of it spills into RAM' : '';
+      return `<div class="hh-row ${c.k}" data-state="${c.r.state}"><div class="hh-top"><span class="dot"></span><span class="hh-name">${esc(c.h.name)}</span>${tag}<span class="hh-num">${num}</span></div>
+        <div class="hh-track"><i style="width:${c.r.state === 'storm' ? 0 : Math.max(2, c.tps / top * 100)}%"></i></div>${note ? `<div class="hh-note">${esc(note)}</div>` : ''}</div>`;
+    }).join('');
     const [x, y] = cols; let v;
     if (x.r.state === 'storm' && y.r.state === 'storm') v = `Neither machine can run ${esc(m.name)}.`;
     else if (x.r.state === 'storm' || y.r.state === 'storm') { const w = x.r.state === 'storm' ? y : x; v = `Only <b>${esc(w.h.name)}</b> can run ${esc(m.name)}.`; }
-    else { const [f, s2] = x.r.tps >= y.r.tps ? [x, y] : [y, x], q = f.r.tps / s2.r.tps; v = q < 1.08 ? `About <b>equally fast</b> on ${esc(m.name)}.` : `<b>${esc(f.h.name)}</b> is <b>${q.toFixed(1)}× faster</b> on ${esc(m.name)}.`; }
-    $('#duelVerdict').innerHTML = `${v}<small>${overall()}</small>`;
+    else { const [f, s2] = x.tps >= y.tps ? [x, y] : [y, x], q = f.tps / s2.tps; v = q < 1.08 ? `About <b>equally fast</b> on ${esc(m.name)}.` : `<b>${esc(f.h.name)}</b> is <b>${q.toFixed(1)}× faster</b> on ${esc(m.name)}.`; }
+    const n = cols.filter(c => c.meas).length, live = cols.filter(c => c.r.state !== 'storm').length;
+    const src = !live ? '' : n === live ? (n === 2 ? 'Both measured by owners' : 'Measured by owners') : n ? `${esc(cols.find(c => c.meas).h.name)} measured, the other an estimate` : live === 2 ? 'Both from the formula: no owner runs yet' : 'From the formula: no owner runs yet';
+    $('#duelVerdict').innerHTML = `${v}${src ? `<small>${src}</small>` : ''}`;
     if (!$('#raceBox').hidden) setupRace();
   }
   // view A: race — both machines write the same 250-token answer at their forecast speed
@@ -402,7 +418,7 @@
   let race = null;
   function setupRace() {
     const m = TC.model(cmp.model);
-    const lanes = ['a', 'b'].map(s => { const h = TC.hw(cmp[s]), r = est4(cmp[s], cmp.model); return { s, h, r, done: r.state === 'storm' ? Infinity : r.ttft * .1 + ANSWER / r.tps }; });
+    const lanes = ['a', 'b'].map(s => { const c = side(s), r = { ...c.r, tps: c.tps }; return { s, h: c.h, r, done: r.state === 'storm' ? Infinity : r.ttft * .1 + ANSWER / r.tps }; });
     $('#race').innerHTML = lanes.map(l => `<div class="lane ${l.s}" data-state="${l.r.state}"><div class="lane-head"><span class="dot"></span><b>${esc(l.h.name)}</b><span class="wxicon">${ICON[l.r.state]}</span><span class="lane-t mono">${l.r.state === 'storm' ? '' : '0.0 s'}</span></div>${l.r.state === 'storm' ? `<div class="lane-storm">Won't load. ${esc(m.name)} needs ${gb(l.r.need)}, this machine has ${gb(l.r.usable)}.</div>` : `<div class="track"><i></i><span class="finish"></span></div><div class="lane-text mono"></div>`}</div>`).join('');
     race = { lanes, start: performance.now(), ended: false };
     const [x, y] = lanes, name = l => esc(l.h.name);
@@ -436,15 +452,12 @@
     if (all) race.ended = true;
   })(performance.now());
   $('#raceAgain').addEventListener('click', () => setupRace());
-
-  $('#raceAgain').addEventListener('click', () => setupRace());
-  $('#watchBtn').addEventListener('click', () => { const box = $('#raceBox'), open = box.hidden; box.hidden = !open; $('#watchBtn').setAttribute('aria-expanded', open); $('#watchBtn').textContent = open ? 'Hide the race' : 'Watch it write'; if (open) setupRace(); });
-  $('#presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const p = PRESETS[+b.dataset.p]; cmp.a = p[1]; cmp.b = p[2]; renderCompare(); });
-  $('#cmpModels').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cmp.model = b.dataset.md; renderCompare(); });
+  $('#watchBtn').addEventListener('click', () => { const box = $('#raceBox'), open = box.hidden; box.hidden = !open; $('#watchBtn').setAttribute('aria-expanded', open); $('#watchBtn').textContent = open ? 'Hide the race' : 'Watch them write'; if (open) setupRace(); });
+  cmpModel.addEventListener('change', () => { cmp.model = cmpModel.value; renderCompare(); });
   dA.addEventListener('change', () => { cmp.a = dA.value; renderCompare(); });
   dB.addEventListener('change', () => { cmp.b = dB.value; renderCompare(); });
   $('#swapBtn').addEventListener('click', () => { [cmp.a, cmp.b] = [cmp.b, cmp.a]; renderCompare(); });
   renderCompare();
   // replay the dot fill the first time Compare comes into view
-  { let seen = false; new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !seen) { seen = true; renderCompare(); } }), { threshold: .3 }).observe($('#tgrid')); }
+  { let seen = false; new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !seen) { seen = true; renderCompare(); } }), { threshold: .3 }).observe($('#hhBars')); }
 })();
