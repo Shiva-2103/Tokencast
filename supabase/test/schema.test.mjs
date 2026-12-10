@@ -60,3 +60,26 @@ test('pasted runs show in reported_stats only, never in setup_stats', async () =
   assert.equal(s.devices, 1);
   assert.equal(s.verified, false);
 });
+
+test('cloud GPUs: never Verified, and runs that spilled into RAM still count', async () => {
+  const db = new PGlite();
+  await db.exec('create role anon; create role authenticated; create role service_role;');
+  const dir = new URL('../migrations/', import.meta.url);
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
+  const ins = (dev, hw, model, tps, vram) => db.query(
+    `insert into runs (device_hash, ip_hash, gpu_name, hardware_id, engine, model_id, model_tag, bits, gen_tps, vram_share)
+     values ($1, 'net-' || $1, 'x', $2, 'ollama', $3, 'tag', 4, $4, $5)`, [dev, hw, model, tps, vram]);
+  for (const d of ['s1', 's2', 's3', 's4']) await ins(d, 't4', 'l8', 38, 1);       // 4 Kaggle sessions agree
+  await ins('s1', 't4', 'g27', 2.5, 0.76); await ins('s2', 't4', 'g27', 2.6, 0.75); // partly in RAM
+  await ins('w1', 'l5060', 'g27', 3, 0.5);                                           // laptop spill: still left out
+  const rows = (await db.query('select * from setup_stats order by hardware_id, model_id')).rows;
+  const l8 = rows.find(r => r.hardware_id === 't4' && r.model_id === 'l8');
+  assert.equal(l8.agreeing_devices, 4);
+  assert.equal(l8.verified, false);
+  assert.equal(l8.cloud, true);
+  const g27 = rows.find(r => r.hardware_id === 't4' && r.model_id === 'g27');
+  assert.equal(g27.devices, 2);
+  assert.equal(Number(g27.min_tps), 2.5); assert.equal(Number(g27.max_tps), 2.6);
+  assert.equal(Number(g27.min_vram_share), 0.75);
+  assert.equal(rows.some(r => r.hardware_id === 'l5060'), false);
+});

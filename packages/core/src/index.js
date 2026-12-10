@@ -10,6 +10,7 @@ export const DEFAULTS = {
   overheadMs: 3,            // fixed per-token cost (kernel launches, sampling)
   engineMemoryGB: 1.2,      // engine buffers, CUDA context
   ramBandwidthGBs: 60,      // system RAM road, used for the part that spills over
+  moeEfficiency: 1,         // share of the GPU road MoE models keep (expert routing costs some cards speed)
   spillLimitGB: 32,         // how much may spill into system RAM before we call it a storm
   prefillEfficiency: 0.25,  // share of FP16 TFLOPS reached while reading the prompt
   promptTokens: 2000        // prompt size for the first-token estimate
@@ -72,7 +73,8 @@ export function estimate(hw, model, o = {}) {
   const usableGB = hw.memoryGB * (hw.usableShare || 0.94);
   // each token reads the active weights plus, on average, half of the conversation cache
   const perTokenGB = model.activeB * bpp + kvGB / 2;
-  const road = cal.bandwidthEfficiency * hw.bandwidthGBs;
+  // MoE models jump between experts every token; on some cards that wastes part of the road
+  const road = cal.bandwidthEfficiency * hw.bandwidthGBs * (model.activeB < model.totalB ? cal.moeEfficiency : 1);
 
   let state = 'clear', spillShare = 0;
   let seconds = perTokenGB / road + cal.overheadMs / 1000;

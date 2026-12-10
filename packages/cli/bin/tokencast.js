@@ -167,6 +167,7 @@ async function bench() {
       if (s.ok) {
         out(c.green(`  shared ${r.modelTag}`) + (s.stats ? c.dim(` · ${s.stats.devices} machine(s) measured this setup, median ${fmt(s.stats.median_tps)} tok/s`) : ''));
         if (s.held) out(c.gold('  It\'s far from the forecast, so it\'s held for a quick look before it shows on the site.'));
+        else if (m.hardware?.category === 'cloud') out(c.dim('  Cloud GPUs stay at Measured: every session is a new machine, so one person could look like three.'));
         else if (s.stats && !s.stats.verified) { const left = Math.max(1, 3 - (s.stats.devices || 0)); out(c.dim(`  ${left} more machine${left === 1 ? '' : 's'} on other networks will make it Verified. Ask a friend with the same GPU!`)); }
         else if (s.stats && s.stats.verified) out(c.dim('  This setup is Verified: 3+ machines agree.'));
       }

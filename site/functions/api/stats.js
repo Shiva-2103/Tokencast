@@ -5,7 +5,8 @@
 //   { setups: [...setup_stats], reported: [...reported_stats] }
 const SUPABASE_URL = 'https://xhnagpzgycdiveuyyqrj.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_3kqs_Q7SEGhC083oXe3UWw_NJFd1iYs';
-const SETUP_COLS = 'hardware_id,model_id,bits,engine,median_tps,runs,devices,agreeing_devices,verified,last_run_at';
+const SETUP_COLS = 'hardware_id,model_id,bits,engine,median_tps,runs,devices,agreeing_devices,verified,last_run_at,min_tps,max_tps,min_vram_share,cloud';
+const SETUP_COLS_OLD = 'hardware_id,model_id,bits,engine,median_tps,runs,devices,agreeing_devices,verified,last_run_at';  // before the cloud migration
 const REPORTED_COLS = 'hardware_id,model_id,bits,median_tps,runs,devices,last_run_at';
 const TTL = 300;
 
@@ -22,7 +23,7 @@ export async function onRequestGet({ request, waitUntil }) {
   let setups, reported;
   try {
     [setups, reported] = await Promise.all([
-      get('setup_stats', SETUP_COLS),
+      get('setup_stats', SETUP_COLS).catch(() => get('setup_stats', SETUP_COLS_OLD)),
       get('reported_stats', REPORTED_COLS).catch(() => [])  // older databases have no reported view yet
     ]);
   } catch (e) {

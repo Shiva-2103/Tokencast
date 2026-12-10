@@ -240,6 +240,13 @@
     const y = TC.live && TC.live.getReported(h.id, mm.id, st.q);
     return y ? `<b class="rep" title="Reported by owners">${TC.fmt(y.median_tps)} t/s</b>` : `<b>${TC.fmt(rr.tps)} t/s</b>`;
   }
+  // "range 26.8–38.8" once machines disagree; "76% on GPU" when part of the model sat in RAM
+  function measExtra(x) {
+    let t = '';
+    if (x.devices > 1 && x.min_tps > 0 && x.max_tps / x.min_tps > 1.05) t += ` · range ${TC.fmt(x.min_tps)}–${TC.fmt(x.max_tps)}`;
+    if (x.min_vram_share != null && x.min_vram_share < 0.98) t += ` · ${Math.round(x.min_vram_share * 100)}% on GPU`;
+    return t;
+  }
   function priceRow(h) {
     const p = TC.PRICES && TC.PRICES[h.id];
     if (h.cat === 'cloud') return `<span>Price</span><b>Free<small>Kaggle notebooks · about 30 GPU hours a week</small></b>`;
@@ -269,7 +276,7 @@
     const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     const addLink = r.state === 'storm' ? '' : `<a class="addrun" href="#contribute">Own one? Add your run</a>`;
     $('#fcSrc').innerHTML = meas
-      ? `<span class="src ${meas.verified ? 'ver' : 'meas'}">${meas.verified ? 'Verified' : 'Measured'}</span><span>median of ${plural(meas.runs, 'run')} on ${plural(meas.devices, 'machine')} · ${esc(meas.engine)} · forecast at 4K was ${at4k()}</span>`
+      ? `<span class="src ${meas.verified ? 'ver' : 'meas'}">${meas.verified ? 'Verified' : 'Measured'}</span><span>median of ${plural(meas.runs, 'run')} on ${plural(meas.devices, 'machine')}${measExtra(meas)} · ${esc(meas.engine)} · forecast at 4K was ${at4k()}${h.cat === 'cloud' ? ' · cloud GPUs stay at Measured: each session is a new machine' : ''}</span>`
       : rep
         ? `<span class="src rep">Reported</span><span>median of ${plural(rep.runs, 'reported run')}, not yet measured with the CLI · forecast at 4K was ${at4k()}</span>${addLink}`
         : `<span class="src">Estimate</span><span>from the formula${TC.live && TC.live.status === 'ok' ? ', no owner runs yet' : ''}</span>${addLink}`;

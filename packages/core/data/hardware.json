@@ -303,7 +303,7 @@
       "memoryGB": 15,
       "bandwidthGBs": 320,
       "fp16Tflops": 65,
-      "usableShare": 0.94,
+      "usableShare": 0.96,
       "unifiedMemory": false,
       "priceLabelINR": "Free on Kaggle",
       "note": "One T4 as Kaggle and Colab hand it out free. nvidia-smi shows 15 GB because ECC keeps 1 GB of the 16."

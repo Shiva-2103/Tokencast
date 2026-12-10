@@ -13,5 +13,12 @@
     "ollama": 1,
     "lmstudio": 1
   },
-  "hardware": {}
+  "hardware": {
+    "t4": {
+      "ramBandwidthGBs": 20,
+      "engineMemoryGB": 0.5,
+      "moeEfficiency": 0.48,
+      "note": "From 2 Kaggle sessions (Dec 2026). The 4-core Kaggle VM moves spilled layers at ~20 GB/s; Ollama needs ~0.5 GB beside the model; MoE models keep ~half the GPU road (Turing, 70 W cap)."
+    }
+  }
 }

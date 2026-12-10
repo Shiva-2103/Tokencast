@@ -6,7 +6,8 @@
 (function (TC) {
   var SUPABASE_URL = 'https://xhnagpzgycdiveuyyqrj.supabase.co';
   var PUBLISHABLE_KEY = 'sb_publishable_3kqs_Q7SEGhC083oXe3UWw_NJFd1iYs';
-  var SETUP_COLS = 'hardware_id,model_id,bits,engine,median_tps,runs,devices,agreeing_devices,verified,last_run_at';
+  var SETUP_COLS = 'hardware_id,model_id,bits,engine,median_tps,runs,devices,agreeing_devices,verified,last_run_at,min_tps,max_tps,min_vram_share,cloud';
+  var SETUP_COLS_OLD = 'hardware_id,model_id,bits,engine,median_tps,runs,devices,agreeing_devices,verified,last_run_at';
   var REPORTED_COLS = 'hardware_id,model_id,bits,median_tps,runs,devices,last_run_at';
 
   var byKey = {}, repByKey = {};
@@ -22,6 +23,8 @@
     var machines = {};
     (setups || []).forEach(function (x) {
       num(x, 'median_tps'); num(x, 'runs'); num(x, 'devices');
+      if (x.min_tps != null) { num(x, 'min_tps'); num(x, 'max_tps'); }
+      if (x.min_vram_share != null) num(x, 'min_vram_share');
       if (!(x.median_tps > 0)) return;
       var k = key(x.hardware_id, x.model_id, x.bits), cur = byKey[k];
       if (!cur || x.devices > cur.devices || (x.devices === cur.devices && x.runs > cur.runs)) byKey[k] = x;
@@ -50,7 +53,8 @@
       }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     };
     var direct = function () {
-      return Promise.all([rest('setup_stats', SETUP_COLS), rest('reported_stats', REPORTED_COLS).catch(function () { return []; })])
+      return Promise.all([rest('setup_stats', SETUP_COLS).catch(function () { return rest('setup_stats', SETUP_COLS_OLD); }),
+                          rest('reported_stats', REPORTED_COLS).catch(function () { return []; })])
         .then(function (a) { return { setups: a[0], reported: a[1] }; });
     };
     // On the live site /api/stats is a cached copy (Cloudflare Pages Function).

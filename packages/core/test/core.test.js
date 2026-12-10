@@ -87,3 +87,14 @@ test('forecastAll puts storms last', () => {
   const firstStorm = list.findIndex(r => r.state === 'storm');
   assert.ok(list.slice(firstStorm).every(r => r.state === 'storm'));
 });
+
+test('moeEfficiency slows MoE models only, and only where calibrated', () => {
+  const cal = { hardware: { l5060: { moeEfficiency: 0.5 } } };
+  const moe = estimate(hw('l5060'), md('q30'), { bits: 4, ctx: 4096 });
+  const moeCal = estimate(hw('l5060'), md('q30'), { bits: 4, ctx: 4096, calibration: cal });
+  assert.ok(moeCal.tps < moe.tps);
+  const dense = estimate(hw('l5060'), md('l8'), { bits: 4, ctx: 4096 }).tps;
+  assert.equal(estimate(hw('l5060'), md('l8'), { bits: 4, ctx: 4096, calibration: cal }).tps, dense);
+  const other = estimate(hw('l4060'), md('q30'), { bits: 4, ctx: 4096 }).tps;
+  assert.equal(estimate(hw('l4060'), md('q30'), { bits: 4, ctx: 4096, calibration: cal }).tps, other);
+});
