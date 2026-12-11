@@ -330,6 +330,24 @@
       "priceLabelINR": "Free on Kaggle",
       "note": "One T4 as Kaggle and Colab hand it out free. nvidia-smi shows 15 GB because ECC keeps 1 GB of the 16.",
       "listed": true
+    },
+    {
+      "id": "t4x2",
+      "category": "cloud",
+      "name": "2× Tesla T4",
+      "match": "2x tesla t4",
+      "aliases": [
+        "2x t4"
+      ],
+      "laptop": false,
+      "memoryGB": 30,
+      "bandwidthGBs": 320,
+      "fp16Tflops": 65,
+      "usableShare": 0.96,
+      "unifiedMemory": false,
+      "priceLabelINR": "Free on Kaggle",
+      "listed": true,
+      "note": "Kaggle's 'GPU T4 x2'. A model too big for one card is split by layers, so each word still passes through 320 GB/s, one card after the other. Measured with tokencast bench --gpus all."
     }
   ]
 }

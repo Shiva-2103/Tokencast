@@ -25,7 +25,9 @@ export function ollamaClient(base = ollamaBase()) {
     async models() { return (await call('/api/tags', null, 5000)).models || []; },
     async running() { try { return (await call('/api/ps', null, 5000)).models || []; } catch { return []; } },
     generate: (model, prompt, options, ms = 600000) =>
-      call('/api/generate', { model, prompt, stream: false, keep_alive: '5m', options }, ms)
+      call('/api/generate', { model, prompt, stream: false, keep_alive: '5m', options }, ms),
+    // free the card and the RAM before the next model loads
+    async unload(model) { try { await call('/api/generate', { model, keep_alive: 0 }, 15000); } catch { /* already gone */ } }
   };
 }
 
@@ -55,14 +57,16 @@ export function modelForTag(tag, details, models) {
 
 /**
  * Measure one model: one warm-up to load it, then `runs` timed answers. The middle one counts.
+ * `afterLoad` runs once the model is in memory and may throw to stop safely.
  * @returns {{ genTps, promptTps, runs, loadS, vramShare, quant, bits, paramSize }}
  */
-export async function benchModel(client, tag, { runs = 3, maxTokens = 256, ctx = 4096, onRun } = {}) {
+export async function benchModel(client, tag, { runs = 3, maxTokens = 256, ctx = 4096, onRun, afterLoad } = {}) {
   const options = { num_predict: maxTokens, temperature: 0, seed: 42, num_ctx: ctx };
   const warm = await client.generate(tag, 'Say hello.', { ...options, num_predict: 8 });
   const loadS = (warm.load_duration || 0) / 1e9;
   const ps = (await client.running()).find(m => m.name === tag || m.model === tag);
   const vramShare = ps && ps.size ? Math.min(1, (ps.size_vram || 0) / ps.size) : null;
+  if (afterLoad) await afterLoad({ vramShare });           // may throw to stop before the timed runs
   const results = [];
   for (let i = 1; i <= runs; i++) {
     // a different ending each time, so the engine can't reuse the last prompt

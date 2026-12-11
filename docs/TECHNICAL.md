@@ -7,11 +7,12 @@ Tokencast forecasts how fast an AI model writes on a machine, in tokens per seco
 | Part | Folder | What it does |
 |---|---|---|
 | Core formula | `packages/core` | The one formula, plus the curated data: `hardware.json`, `models.json`, `calibration.json`, `prices.json`. |
-| CLI | `packages/cli` | `npx tokencast`: detects the GPU, forecasts every model, measures real speed with Ollama, asks before sharing. |
+| CLI | `packages/cli` | `npx tokencast`: detects the GPU, forecasts every model, checks a model fits before you download it, measures real speed with Ollama or llama.cpp, asks before sharing. |
 | Database | `supabase` | The `runs` table, the public `setup_stats` summary and the `submit-run` upload function. |
 | Website | `site` | The 3D scroll site, `about.html`, and the `/api/stats` cache function. |
-| Kaggle | `kaggle` | A notebook that measures 9 models on a free Tesla T4. |
-| Scripts | `scripts` | Site build (copies the core into the site, CLI and server), Hugging Face sync, price sync. |
+| Kaggle | `kaggle` | A notebook that measures 9 models on a free Tesla T4, or the big ones on both cards. |
+| Open data | `data` | The public summary as JSON and CSV, exported weekly. |
+| Scripts | `scripts` | Site build (copies the core into the site, CLI and server), Hugging Face sync, price sync, open-data export, calibration report. |
 
 > The formula in one line: to write each token, the machine reads the model's active weights once. So **speed ≈ usable memory bandwidth ÷ bytes read per token**, plus a small fixed cost per token.
 
@@ -57,9 +58,16 @@ Tokencast forecasts how fast an AI model writes on a machine, in tokens per seco
 
 | Machine | Override | Why |
 |---|---|---|
-| Tesla T4 | RAM 20 GB/s, engine 0.5 GB, MoE 0.48; usable memory 96% | Two Kaggle sessions, Dec 2026. Dense models that fit matched the default formula; MoE models ran at about half speed; the 4-core Kaggle VM moves spilled layers at ~20 GB/s. Both sessions hit the 70 W power cap (700–930 MHz instead of 1,590), never a heat limit. |
+| Tesla T4, 2× Tesla T4 | RAM 20 GB/s, engine 0.5 GB, MoE 0.48; usable memory 96% | Two Kaggle sessions, Dec 2026. Dense models that fit matched the default formula; MoE models ran at about half speed; the 4-core Kaggle VM moves spilled layers at ~20 GB/s. Both sessions hit the 70 W power cap (700–930 MHz instead of 1,590), never a heat limit. |
 
 > Only tune from at least two independent sessions. One T4 session ran 15–50% slower than the other on the same models; it was a different physical card.
+
+```bash
+npm run calibrate -- --file data/setup_stats.json   # or without --file for the live numbers
+npm run calibrate -- --write                         # save the suggestions
+```
+
+The report lists every measured setup against today's forecast and suggests a per-machine `bandwidthEfficiency` only when 2+ machines agree within 15% on 2+ models that fit on the card.
 
 ---
 
@@ -79,10 +87,20 @@ npm run cli                       # detect your GPU and forecast every model
 npm run cli -- --gpu l5090        # pretend you have a different GPU (never shared)
 npm run cli -- bench              # measure the Ollama models you have pulled
 npm run cli -- bench llama3.1:8b  # measure one model
+npm run cli -- fit gpt-oss:20b    # will it fit? download size, memory, free RAM and disk
+npm run cli -- bench --engine llama.cpp --url 127.0.0.1:8080   # measure the model in llama-server
+npm run cli -- bench --gpus all   # several identical cards as one machine (Kaggle 2x T4)
 npm run cli -- history            # your past runs (saved in ~/.tokencast)
 ```
 
 > `--share` says yes to sharing in advance (needed in notebooks), `--no-share` says no. `config set api-url off` turns sharing off; `config set api-url default` turns it back on.
+
+| Safety in `bench` | What it does |
+|---|---|
+| Memory check | Before loading, compares what the model needs with the card, free RAM and free space on the system drive; skips the model when RAM would overflow into the page file (`--force` overrides) |
+| After loading | Stops if free RAM falls under 1 GB |
+| Order | Smallest models first; each is unloaded before the next |
+| Engine errors | Turned into one sentence and a next step; two crashes in a row stop the bench |
 
 ### Rebuild generated files
 
@@ -116,7 +134,7 @@ flowchart LR
 | Step | Where | What happens |
 |---|---|---|
 | 1. Measure | User's machine | `tokencast bench` times Ollama. Nothing leaves the machine unless the user says yes. |
-| 2. Upload | Edge Function `submit-run` | Checks every field, works out the hardware from the GPU name itself, computes its own forecast and holds runs over 3× faster or under ¼ of it. 20 runs a day per machine, 40 per network. |
+| 2. Upload | Edge Function `submit-run` | Checks every field, works out the hardware from the GPU name and the model from the tag or GGUF file name, computes its own forecast and holds runs over 3× faster or under ¼ of it (the first run of a setup: outside 0.5×–1.6×). Refuses blocked machines and networks. 20 runs a day per machine, 40 per network. |
 | 3. Store | `runs` table | Row Level Security with no public policies. Salted hashes of the device key and network; never the IP, prompt or answer. |
 | 4. Summarise | `setup_stats` view | Median, run count, machines, min/max, lowest GPU share, per machine + model + precision + engine. Partly-in-RAM runs are left out, except on cloud machines. |
 | 5. Serve | Pages Function `/api/stats` | Caches the summary for 5 minutes. |
@@ -149,6 +167,9 @@ flowchart LR
 | `20261209120000_grants.sql` | Rights for the upload function |
 | `20261209130000_reported_runs.sql` | `source` column, `reported_stats` (website pastes, now switched off) |
 | `20261210180000_cloud_and_range.sql` | `cloud_hardware` list; cloud machines never Verified, partly-in-RAM cloud runs count; `min_vram_share`, `cloud` columns |
+| `20261211090000_review_and_cleanup.sql` | `review_queue`, `blocked`, `approve_run` / `hide_run` / `block_device` / `block_network` (owner only); drops `reported_stats`; adds 2× T4 to the cloud list |
+
+> Reviewing held runs: see `SECURITY.md`.
 
 ```bash
 npx supabase login
@@ -188,9 +209,23 @@ node scripts/price-sync.js l5060 --dry-run
 
 ---
 
+## ***GitHub Actions***
+
+| Workflow | When | What |
+|---|---|---|
+| `test.yml` | Every push and pull request | `npm test` and the generated-files check |
+| `keep-alive.yml` | Every 3 days | Reads the summary so Supabase doesn't pause |
+| `prices.yml` | Mondays | Refreshes prices, commits `prices.json` and `data.js` |
+| `open-data.yml` | Tuesdays | Exports `data/setup_stats.json` and `.csv` (open data and backup) |
+| `publish-cli.yml` | Tag `cli-v*` | Tests, then publishes the CLI to npm with provenance |
+
+---
+
 ## ***Kaggle (Tesla T4)***
 
 `kaggle/tokencast-t4.ipynb` installs Ollama, Node and Tokencast, then measures 9 models on **one** T4 (`CUDA_VISIBLE_DEVICES=0`): biggest first, a cool-down to 55 °C before each, and a GPU log every second (temperature, clock, power, throttle reason). Run it with **Save Version → Save & Run All**, then download `t4-summary.csv` from Output.
+
+Set `GPUS = 2` in the first cell to measure both cards as one machine ("2× Tesla T4"), with the models too big for one card. The CLI then runs with `--gpus all`.
 
 ---
 
@@ -202,7 +237,9 @@ node scripts/price-sync.js l5060 --dry-run
 > - **T4 slower than forecast in session 1:** a slow physical card; session 2 matched. Each Kaggle session is a different card.
 > - **MoE "99% on GPU" but GPU idle:** Ollama's GPU share doesn't tell the whole story for MoE on the T4; the GPU log did.
 > - **`db push` tried a local database:** link the project first, or add `--remote` on older CLIs.
-> - **Anyone can upload:** the server re-derives the hardware, checks the model, uses its own forecast for outliers, and Verified needs 3 networks.
+> - **Anyone can upload:** the server re-derives the hardware, checks the model, uses its own forecast for outliers, holds first runs outside 0.5×–1.6×, and Verified needs 3 networks.
+> - **gpt-oss:20b filled a laptop's C: drive:** 13 GB on an 8 GB card with 16 GB RAM overflowed into the Windows page file. `bench` now checks RAM and disk first; `fit` checks before downloading.
+> - **"CUDA error: shared object initialization failed":** Ollama's engine crashed after the earlier overflow; restart Ollama or the computer. The CLI now says so in plain words.
 {.is-danger}
 
 > **Useful Links**

@@ -305,6 +305,9 @@
     $('#runList').innerHTML = rows.map(({ mm, rr }) => `<li data-md="${mm.id}" class="${mm.id === st.md ? 'on' : ''}"><span class="wxicon">${ICON[rr.state]}</span><span>${esc(mm.name)}<small>${esc(mm.use)}</small></span>${rr.state === 'storm' ? '<b class="no">won\'t load</b>' : runTps(h, mm, rr)}</li>`).join('');
     try { localStorage.setItem('tc-forecast', JSON.stringify(st)); } catch (e) {}
   }
+  // phones: five models first, the rest one tap away
+  $('#runMore').addEventListener('click', () => { const l = $('#runList'), open = l.classList.toggle('clip') === false; $('#runMore').setAttribute('aria-expanded', open); $('#runMore').textContent = open ? 'Show fewer' : `Show all ${TC.MODELS.length} models`; });
+  $('#runMore').textContent = `Show all ${TC.MODELS.length} models`;
   $('#catSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.cat = b.dataset.cat; fillHw(); if (st.cat === 'workstation' && st.md === 'l8') st.md = 'o120'; render(); });
   $('#qSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.q = +b.dataset.q; render(); });
   $('#fcFix').addEventListener('click', e => { const b = e.target.closest('.fix'); if (!b) return; const [k, v] = b.dataset.act.split(':');
@@ -331,9 +334,11 @@
   const onLive = () => {
     const l = TC.live; if (!l || l.status !== 'ok') return;
     orderCats(); fillHw(); fillHeroHw(); fillDuel(); render(); renderHero(); renderCompare();
-    if (l.setups || l.reported) $('#liveNote').innerHTML = `<b>${l.setups}</b> setup${l.setups === 1 ? '' : 's'} measured and <b>${l.reported}</b> reported by owners, on <b>${l.machines}</b> machine type${l.machines === 1 ? '' : 's'}. <a href="#contribute">Add yours</a>`;
+    if (l.setups) $('#liveNote').innerHTML = `<b>${l.setups}</b> setup${l.setups === 1 ? '' : 's'} measured by owners on <b>${l.machines}</b> machine type${l.machines === 1 ? '' : 's'}; everything else is an estimate. <a href="#contribute">Add yours</a>`;
   };
-  if (TC.live) TC.live.ready.then(onLive);
+  // live numbers didn't load: say so, instead of quietly showing only estimates
+  const onLiveOff = () => { if (TC.live && TC.live.status === 'off') $('#liveNote').innerHTML = 'Live numbers are offline right now, so every speed here is an estimate from the formula. <a href="#contribute">Add your run</a>'; };
+  if (TC.live) TC.live.ready.then(() => { onLive(); onLiveOff(); });
   document.addEventListener('tc:live', onLive);
   // phones: a slim result bar follows you while you change settings
   { let inSec = false, resVis = true; const bar = $('#fcBar');

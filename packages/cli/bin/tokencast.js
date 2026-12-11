@@ -2,9 +2,11 @@
 // tokencast: forecast and measure local AI model speed on your machine.
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
-import { estimate, forecastAll, fmt, WEATHER, bitsFromQuant } from '../core/index.js';
+import { estimate, forecastAll, fmt, WEATHER, bitsFromQuant, modelForFile } from '../core/index.js';
 import { detect } from '../src/detect.js';
 import { ollamaClient, benchModel, modelForTag } from '../src/ollama.js';
+import { llamaBase, llamaClient, loadedModel, benchLlama } from '../src/llamacpp.js';
+import { readResources, fitCheck, needFromFileGB, explainEngineError, freeDiskGB, ollamaModelsDir } from '../src/guard.js';
 import { loadConfig, saveConfig, appendRun, readRuns, home } from '../src/store.js';
 import { shareRun, apiUrl } from '../src/share.js';
 
@@ -18,7 +20,7 @@ const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.u
 const argv = process.argv.slice(2);
 const has = f => argv.includes(f);
 const val = f => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
-const valued = new Set(['--gpu', '--bits', '--ctx', '--runs']);
+const valued = new Set(['--gpu', '--gpus', '--bits', '--ctx', '--runs', '--engine', '--url']);
 const positional = argv.filter((a, i) => !a.startsWith('--') && !valued.has(argv[i - 1]));
 const cmd = positional[0] || 'forecast';
 const rest = positional.slice(1);
@@ -39,6 +41,7 @@ function help() {
   console.log(`${c.bold('tokencast')} ${VERSION}: how fast will AI models run on this machine?
 
   ${c.white('npx tokencast')}                 forecast every model for your GPU (no download)
+  ${c.white('npx tokencast fit <model>')}     will it fit? check memory and disk before you download
   ${c.white('npx tokencast bench')}           measure the Ollama models you have installed
   ${c.white('npx tokencast bench <tag>')}     measure one, e.g. llama3.1:8b
   ${c.white('npx tokencast history')}         your saved runs
@@ -47,9 +50,13 @@ function help() {
 Options
   --gpu "<name or id>"   forecast another GPU, e.g. --gpu "RTX 5090" (plan a purchase)
   --bits 4|8|16          precision for the forecast (default 4)
-  --ctx <tokens>         conversation length (default 8192)
+  --ctx <tokens>         conversation length (forecast default 8192, bench 4096)
   --runs <n>             timed runs per model (default 3)
-  --all                  bench models even if they look too big
+  --gpus all             several identical cards count as one machine (e.g. 2x Tesla T4)
+  --engine <name>        bench engine: ollama (default) or llama.cpp
+  --url <address>        where llama-server listens (default 127.0.0.1:8080)
+  --force                load a model even when memory looks too tight
+  --all                  bench models even if the forecast says they won't load
   --share / --no-share   upload results without asking / never ask
   --json                 machine-readable output
 
@@ -68,7 +75,7 @@ const spillLimit = m => m.simulated ? undefined : Math.max(0, m.ramGB - 6);
 
 // ---------- commands ----------
 async function forecast() {
-  const m = await detect(HW, val('--gpu'));
+  const m = await detect(HW, val('--gpu'), { allGpus: val('--gpus') === 'all' });
   const ol = ollamaClient(), olv = m.simulated ? null : await ol.version();
   const installed = olv ? await ol.models().catch(() => []) : [];
   if (!asJson) {
@@ -103,35 +110,93 @@ async function ask(q) {
   return a === 'y' || a === 'yes';
 }
 
+// One engine interface for the bench: Ollama (many models) or llama-server (one loaded model).
+async function openEngine(name) {
+  if (name === 'llama.cpp') {
+    const cl = llamaClient(llamaBase(process.env, val('--url'))), props = await cl.props();
+    if (!props) return { error: `llama-server is not answering at ${cl.base}. Start it with your model, e.g. ${c.white('llama-server -m model.gguf -ngl 99')}, or pass --url.` };
+    const lm = loadedModel(props);
+    return {
+      name: 'llama.cpp', label: 'llama.cpp', version: String(props.build_info || 'unknown').slice(0, 40),
+      list: async () => lm ? [{ name: lm.tag, size: lm.sizeBytes, details: { quantization_level: lm.quant } }] : [],
+      modelFor: t => modelForFile(t.name, MODELS),
+      preloaded: true,
+      bench: (t, o) => benchLlama(cl, o),
+      unload: async () => {}
+    };
+  }
+  const ol = ollamaClient(), v = await ol.version();
+  if (!v) return { error: `${c.red('Ollama is not running.')} Install it from ollama.com, start it, then pull a model: ${c.white('ollama pull llama3.1:8b')}` };
+  return {
+    name: 'ollama', label: 'Ollama', version: v,
+    list: () => ol.models(),
+    modelFor: t => modelForTag(t.name, t.details, MODELS),
+    preloaded: false,
+    bench: (t, o) => benchModel(ol, t.name, o),
+    unload: t => ol.unload(t.name)
+  };
+}
+
 async function bench() {
   const cfg = loadConfig();
-  const m = await detect(HW, val('--gpu'));
-  const ol = ollamaClient(), olv = await ol.version();
+  const m = await detect(HW, val('--gpu'), { allGpus: val('--gpus') === 'all' });
+  const engineName = /^llama/i.test(val('--engine') || '') ? 'llama.cpp' : 'ollama';
+  const benchCtx = Number(val('--ctx')) || 4096;
+  const runsN = Number(val('--runs')) || 3;
   if (!asJson) printMachine(m);
-  if (!olv) {
-    out(`\n${c.red('Ollama is not running.')} Install it from ollama.com, start it, then pull a model: ${c.white('ollama pull llama3.1:8b')}`);
-    process.exitCode = 1; return;
-  }
-  out(`  ${pad('Engine', 7)} Ollama ${olv}`);
-  const installed = await ol.models();
-  let targets = rest.length ? rest : installed.map(t => t.name);
+  const eng = await openEngine(engineName);
+  if (eng.error) { out(`\n${eng.error}`); process.exitCode = 1; return; }
+  out(`  ${pad('Engine', 7)} ${eng.label} ${eng.version}`);
+  const installed = await eng.list();
+  // smallest first, so the safest models run before the big ones
+  let targets = rest.length && !eng.preloaded ? rest : [...installed].sort((a, b) => (a.size || 0) - (b.size || 0)).map(t => t.name);
   if (!targets.length) { out(`\nNo models installed. Try: ${c.white('ollama pull llama3.1:8b')}`); return; }
 
   const results = [];
+  let crashes = 0;
   for (const tag of targets) {
     const t = installed.find(x => x.name === tag || x.name === tag + ':latest');
-    if (!t) { out(`\n${c.red('x')} ${tag}: not installed in Ollama`); continue; }
-    const model = modelForTag(t.name, t.details, MODELS);
+    if (!t) { out(`\n${c.red('x')} ${tag}: not installed in ${eng.label}`); continue; }
+    const model = eng.modelFor(t);
     const tBits = t.details?.quantization_level ? bitsFromQuant(t.details.quantization_level) : bits;
-    const est = m.hardware && model ? estimate(m.hardware, model, { bits: tBits, ctx: 4096, engine: 'ollama', calibration: CAL, spillLimitGB: spillLimit(m) }) : null;
+    const est = m.hardware && model ? estimate(m.hardware, model, { bits: tBits, ctx: benchCtx, engine: eng.name, calibration: CAL, spillLimitGB: spillLimit(m) }) : null;
     if (est && est.state === 'storm' && !has('--all') && !rest.length) {
       out(`\n${c.dim(`skip ${t.name}: forecast says it won't fit (use --all to try anyway)`)}`); continue;
     }
-    out(`\n${c.white(t.name)} ${c.dim(`via Ollama · ${t.details?.quantization_level || '?'} · loading, then ${Number(val('--runs')) || 3} runs`)}`);
+    // Memory check before loading: the crash we never want is RAM spilling onto a full disk.
+    if (!eng.preloaded && !m.simulated) {
+      const res = readResources();
+      const needGB = est ? est.needGB : t.size ? needFromFileGB(t.size, benchCtx) : null;
+      const fit = needGB ? fitCheck({ needGB, vramGB: m.gpus[0]?.vramGB ?? null, freeRamGB: res.freeRamGB, freeDiskGB: res.freeDiskGB }) : { level: 'ok', lines: [] };
+      if (fit.level === 'stop' && !has('--force')) {
+        out(`\n${c.white(t.name)} ${c.gold('not loaded: not enough memory')}`);
+        for (const l of fit.lines) out(`  ${l}`);
+        const go = !has('--share') && !asJson && await ask('  Load it anyway? (y/N) ');
+        if (!go) continue;
+      } else if (fit.level === 'warn') fit.lines.forEach(l => out(`\n${c.dim(l)}`));
+    }
+    out(`\n${c.white(t.name)} ${c.dim(`via ${eng.label} · ${t.details?.quantization_level || '?'} · loading, then ${runsN} runs`)}`);
     let r;
     try {
-      r = await benchModel(ol, t.name, { runs: Number(val('--runs')) || 3, onRun: (i, x) => out(`  run ${i}  ${lpad(fmt(x.genTps), 7)} tok/s`) });
-    } catch (e) { out(`  ${c.red('failed:')} ${e.message}`); continue; }
+      r = await eng.bench(t, {
+        runs: runsN, ctx: benchCtx,
+        onRun: (i, x) => out(`  run ${i}  ${lpad(fmt(x.genTps), 7)} tok/s`),
+        afterLoad: () => {
+          if (m.simulated || has('--force')) return;
+          const free = readResources().freeRamGB;
+          if (free < 1) throw new Error(`RAM is almost full after loading (${free.toFixed(1)} GB free), so the bench stopped to keep the computer safe`);
+        }
+      });
+    } catch (e) {
+      const why = /RAM is almost full/.test(e.message) ? { reason: e.message, hint: 'Close other apps or pick a smaller model.', crash: false } : explainEngineError(e.message);
+      out(`  ${c.red('failed:')} ${why.reason}`);
+      if (why.hint) out(`  ${c.dim(why.hint)}`);
+      await eng.unload(t);
+      if (why.crash && ++crashes >= 2) { out(`\n${c.gold('Stopping: the engine failed twice in a row. Fix that first, then run the bench again.')}`); break; }
+      continue;
+    }
+    crashes = 0;
+    await eng.unload(t);
     const off = est && est.tps ? (r.genTps - est.tps) / est.tps : null;
     let line = `  ${c.green(`Measured ${fmt(r.genTps)} tok/s`)}`;
     if (off == null) line += c.dim(' · no forecast for this model yet');
@@ -141,11 +206,12 @@ async function bench() {
     }
     out(line);
     if (r.vramShare != null && r.vramShare < 0.98) out(`  ${c.gray(`cloudy: only ${Math.round(r.vramShare * 100)}% of it is on the GPU`)}`);
+    const quant = r.quant || t.details?.quantization_level || null;
     const run = {
       at: new Date().toISOString(), cliVersion: VERSION, os: m.os,
       gpuName: m.gpus[0]?.name || null, hardwareId: m.hardware?.id || null, vramGB: m.gpus[0]?.vramGB ?? null, ramGB: m.ramGB, driver: m.gpus[0]?.driver || null,
-      engine: 'ollama', engineVersion: olv, modelId: model?.id || null, modelTag: t.name, bits: r.bits ?? tBits, quant: r.quant || t.details?.quantization_level || null,
-      ctx: 4096, genTps: +r.genTps.toFixed(2), promptTps: Number.isFinite(r.promptTps) ? +r.promptTps.toFixed(1) : null,
+      engine: eng.name, engineVersion: eng.version, modelId: model?.id || null, modelTag: t.name, bits: r.bits ?? (quant ? bitsFromQuant(quant) : tBits), quant,
+      ctx: benchCtx, genTps: +r.genTps.toFixed(2), promptTps: Number.isFinite(r.promptTps) ? +r.promptTps.toFixed(1) : null,
       runs: r.runs.map(x => ({ genTps: +x.genTps.toFixed(2), promptTps: Number.isFinite(x.promptTps) ? +x.promptTps.toFixed(1) : null, tokens: x.tokens })),
       vramShare: r.vramShare, estimateTps: est ? +est.tps.toFixed(2) : null, simulated: m.simulated, shared: false
     };
@@ -180,6 +246,47 @@ async function bench() {
   else out(c.dim(`\nSaved to ${home()}/runs.jsonl`));
 }
 
+// Will a model fit, before downloading it? Uses the forecast's memory sum and the live machine.
+async function fit() {
+  const q = rest.join(' ').trim();
+  if (!q) { out(`Which model? e.g. ${c.white('tokencast fit gpt-oss:20b')} or ${c.white('tokencast fit "Qwen3 14B"')}`); process.exitCode = 1; return; }
+  const lc = q.toLowerCase();
+  const model = MODELS.find(x => x.id === lc || x.name.toLowerCase() === lc) || modelForTag(q, null, MODELS) || modelForFile(q, MODELS);
+  const m = await detect(HW, val('--gpu'), { allGpus: val('--gpus') === 'all' });
+  if (!asJson) printMachine(m);
+  if (!model) { out(`\n${c.gold('!')} "${q}" is not in the Tokencast model list yet. Known models: ${MODELS.map(x => x.name).join(', ')}`); process.exitCode = 1; return; }
+  if (!m.hardware) { out(`\nNo forecast without a known GPU.`); return; }
+  const qb = /q8|8bit|8-bit|fp8/i.test(q) ? 8 : /f16|fp16|bf16/i.test(q) ? 16 : bits;
+  const fctx = Number(val('--ctx')) || 4096;
+  const est = estimate(m.hardware, model, { bits: qb, ctx: fctx, calibration: CAL, spillLimitGB: spillLimit(m) });
+  const res = m.simulated ? null : readResources();
+  const card = (m.gpus[0]?.vramGB ?? m.hardware.memoryGB) * 0.94;
+  const dl = est.weightsGB * 1.1;                          // files carry some layers at higher precision
+  const modelsDir = ollamaModelsDir();
+  const dirFree = m.simulated ? null : (freeDiskGB(modelsDir) ?? freeDiskGB(home()));
+  const g = n => `${n >= 10 ? Math.round(n) : n.toFixed(1)} GB`;
+  if (asJson) {
+    const fc = res ? fitCheck({ needGB: est.needGB, vramGB: m.gpus[0]?.vramGB ?? null, freeRamGB: res.freeRamGB, freeDiskGB: res.freeDiskGB }) : null;
+    console.log(JSON.stringify({ model: model.id, bits: qb, ctx: fctx, downloadGB: +dl.toFixed(1), needGB: +est.needGB.toFixed(1), state: est.state, tps: +est.tps.toFixed(2), freeRamGB: res && +res.freeRamGB.toFixed(1), freeDiskGB: dirFree && +dirFree.toFixed(1), verdict: fc ? fc.level : null }, null, 2));
+    return;
+  }
+  out(`\n${c.white(model.name)} ${c.dim(`· ${qb}-bit · ${Math.round(fctx / 1024)}K conversation`)}`);
+  out(`  ${pad('Download', 9)} about ${g(dl)}${dirFree != null ? c.dim(`  (${g(dirFree)} free where Ollama keeps models)`) : ''}`);
+  const spill = Math.max(0, est.needGB - card);
+  out(`  ${pad('Memory', 9)} needs about ${g(est.needGB)}: ${spill > 0 ? `${g(card)} on the card, ${g(spill)} in RAM` : 'all of it on the card'}${res ? c.dim(`  (${g(res.freeRamGB)} RAM free now)`) : ''}`);
+  out(`  ${pad('Forecast', 9)} ${est.state === 'storm' ? c.red("won't load") : `${wx(est.state).trim()} · ${fmt(est.tps)} tok/s`}`);
+  let verdict, lines = [];
+  if (est.state === 'storm') verdict = c.red("Don't download it: it won't load on this machine.");
+  else if (dirFree != null && dl + 5 > dirFree) verdict = c.red(`Not enough disk: the download needs about ${g(dl)} and there is ${g(dirFree)} free.`);
+  else if (res) {
+    const fc = fitCheck({ needGB: est.needGB, vramGB: m.gpus[0]?.vramGB ?? null, freeRamGB: res.freeRamGB, freeDiskGB: res.freeDiskGB });
+    lines = fc.lines;
+    verdict = fc.level === 'ok' ? c.green('Fits on the card. Go ahead.') : fc.level === 'warn' ? c.gold('Runs, slowly: part of it lives in RAM.') : c.red("Don't run it now.");
+  } else verdict = spill > 0 ? c.gold('Part of it would run from RAM on that machine.') : c.green('Fits on that card.');
+  out(`  ${pad('Verdict', 9)} ${verdict}`);
+  for (const l of lines.filter(l => !/^Cloudy:/.test(l))) out(`  ${' '.repeat(9)} ${c.dim(l)}`);
+}
+
 function history() {
   const runs = readRuns();
   if (asJson) return console.log(JSON.stringify(runs, null, 2));
@@ -197,7 +304,7 @@ function config() {
   out(`  folder   ${home()}\n  api-url  ${apiUrl(cfg) || c.dim('(off: sharing disabled)')}\n  device   ${cfg.deviceKey.slice(0, 8)}… ${c.dim('(random, groups your runs)')}`);
 }
 
-const commands = { forecast, bench, history, config };
+const commands = { forecast, bench, fit, history, config };
 if (has('--help') || has('-h') || cmd === 'help') help();
 else if (has('--version') || has('-v')) console.log(VERSION);
 else if (!commands[cmd]) { console.error(`Unknown command "${cmd}". Try: npx tokencast --help`); process.exitCode = 1; }

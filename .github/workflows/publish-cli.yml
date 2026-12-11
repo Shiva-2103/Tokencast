@@ -1,0 +1,34 @@
+# Publishes the CLI to npm from GitHub, with provenance (anyone can check the package was
+# built from this repository). Trigger: push a tag like cli-v0.2.0.
+#
+# One-time setup on npmjs.com: package "tokencast" → Settings → Trusted Publisher →
+# GitHub Actions, repository Shiva-2103/tokencast, workflow publish-cli.yml.
+# (Or add an NPM_TOKEN repository secret instead.)
+name: Publish CLI
+on:
+  push:
+    tags: ['cli-v*']
+permissions:
+  contents: read
+  id-token: write          # for npm provenance / trusted publishing
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest      # trusted publishing needs npm 11.5+
+      - run: npm ci
+      - run: npm test
+      - name: Tag matches the package version
+        run: |
+          want="cli-v$(node -p "require('./packages/cli/package.json').version")"
+          [ "$GITHUB_REF_NAME" = "$want" ] || { echo "Tag $GITHUB_REF_NAME but package says $want"; exit 1; }
+      - name: Publish
+        working-directory: packages/cli
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public

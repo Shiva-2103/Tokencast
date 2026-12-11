@@ -107,6 +107,7 @@ pre .c{color:#7d8b79}
       <tr><td>Fewer machines</td><td>About ten popular machines are listed; the other GPUs stay in the data and appear on the day someone shares a run from one.</td></tr>
       <tr><td>Results</td><td>Median, runs, machines, the range once machines disagree ("range 26.8–38.8") and, for partial fits, "76% on GPU". The hero card shows the measured number too.</td></tr>
       <tr><td>Phone</td><td>Forecast now goes controls → result → model list, with the sticky result bar while you change settings.</td></tr>
+      <tr><td>v0.6.1 safety</td><td>The CLI checks free RAM and disk before loading a model (the crash that filled a laptop's C: drive), explains engine errors in plain words, and adds <code>tokencast fit</code> and llama.cpp. The database gets a review queue and blocking; the site gets a Content-Security-Policy.</td></tr>
       <tr><td>Compare</td><td>The token grid, presets and model chips are replaced by a head-to-head: pick two machines and one model, see two bars with Measured or Estimate on each, one verdict line and "Watch them write". Uses real runs where they exist.</td></tr>
       <tr><td>Footer</td><td>One line. Privacy, rules, open data and versions moved to <a href="../about.html">about.html</a>.</td></tr>
       <tr><td>Sharing</td><td>Native share sheet on phones; X, WhatsApp, LinkedIn and copy on desktop. Links keep the machine, model, precision and context.</td></tr>
@@ -160,6 +161,7 @@ pre .c{color:#7d8b79}
       <tr><td>Hero (phone)</td><td>The forecast card starts as one slim bar at the bottom, so the workstation is visible. Tap the bar to open it.</td></tr>
       <tr><td>Why</td><td>The two cards are buttons. AI workstation opens the box; Gaming card brings in the GPU and opens it. Each has its own labels.</td></tr>
       <tr><td>Why (phone)</td><td>Shorter panel at the bottom; the opened machine fills the top half.</td></tr>
+      <tr><td>v0.6.1 safety</td><td>The CLI checks free RAM and disk before loading a model (the crash that filled a laptop's C: drive), explains engine errors in plain words, and adds <code>tokencast fit</code> and llama.cpp. The database gets a review queue and blocking; the site gets a Content-Security-Policy.</td></tr>
       <tr><td>Compare</td><td>Three tabs replaced by one token grid: each dot is 2 tokens written in a second. Presets, two machine pills, model chips, a one-line verdict plus the score across six models. "Watch it write" opens the race.</td></tr>
       <tr><td>Compare and Forecast (phone)</td><td>No 3D machines behind the numbers, only the night sky and falling tokens. Desktop keeps them.</td></tr>
       <tr><td>Forecast (phone)</td><td>A result bar sticks to the top while you change settings; tap it to jump back. "Everything this machine can run" is a swipe row.</td></tr>
@@ -337,7 +339,7 @@ npx serve site</pre>
   <div class="cards">
     <div class="card"><h3>Subtitle panels</h3><p>Story text sits in a glass panel pinned to the bottom like film subtitles, while the camera moves above it.</p></div>
     <div class="card"><h3>Controls first</h3><p>Since v0.6 the forecast goes controls, result, model list on phones; a slim result bar sticks to the top while you change settings.</p></div>
-    <div class="card"><h3>Swipe the models</h3><p>The model list is a horizontal swipe row on phones instead of a wall of chips.</p></div>
+    <div class="card"><h3>Five models first</h3><p>On phones the model list shows five rows and a "Show all 12 models" button, instead of a swipe row that hid most of them.</p></div>
     <div class="card"><h3>Lighter world</h3><p>Fewer flowers, grass blades and raindrops on small screens, pixel ratio capped at 1.6, rendering paused when the tab is hidden.</p></div>
     <div class="card"><h3>Share card</h3><p>"Share this forecast" opens the phone's share sheet with a one-line result; desktop copies it.</p></div>
     <div class="card"><h3>Safe areas</h3><p>Notches and home bars are respected; every tap target is at least 44 px.</p></div>
@@ -387,24 +389,6 @@ npx serve site</pre>
   <p><a href="../index.html">← Back to the site</a></p>
 </div></footer>
 
-<script>
-{
-const S=[
- ['Arrival','Curtain lifts; camera drops onto the hill. One workstation floats.','linear-gradient(#4f9fdc,#dcefff)','day'],
- ['The name','Token + forecast, explained.','linear-gradient(#4f9fdc,#dcefff)','day'],
- ['The models','Hot-air balloons rise; precision shrinks them.','linear-gradient(#4f9fdc,#dcefff)','day · balloons'],
- ['Clear','A small balloon tethered to the box.','linear-gradient(#4f9fdc,#dcefff)','day · balloon .5'],
- ['Cloudy','The balloon grows; light rain.','linear-gradient(#8a9fb2,#d5dde4)','overcast · balloon .95'],
- ['Storm','Huge balloon, rain and lightning.','linear-gradient(#252e38,#56616c)','storm · balloon 1.5'],
- ['Inside the box','Workstation opens; slow pulses.','linear-gradient(#2b2f5c,#f29a6b)','dusk · exW'],
- ['Inside the card','Card replaces it and opens; fast pulses.','linear-gradient(#2b2f5c,#f29a6b)','dusk · exG'],
- ['Token rain','Words fall. 8 vs 80 tok/s demo.','linear-gradient(#04060a,#122016)','night · tokens'],
- ['Forecast','The configurator.','linear-gradient(#04060a,#122016)','night'],
- ['Compare','Card and box side by side.','linear-gradient(#04060a,#122016)','night · both'],
- ['Community','Dithered sky ledger.','linear-gradient(#2f5fd0,#f3f6fd)','solid'],
- ['Dawn','Sunrise and the closing call.','linear-gradient(#5aa6e0,#ffe8c4)','dawn']];
-document.getElementById('tl').innerHTML=S.map(([t,d,g,k],i)=>`<article class="tl"><i style="background:${g}"><span>${String(i).padStart(2,'0')}</span></i><div><b>${t}</b><p>${d}</p><small>${k}</small></div></article>`).join('');
-}
-</script>
+<script src="build.js"></script>
 </body>
 </html>

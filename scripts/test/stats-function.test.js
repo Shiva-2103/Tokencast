@@ -19,7 +19,7 @@ test('/api/stats asks Supabase once, then serves the cached copy', async () => {
   const ctx = { request: new Request('https://tokencast.pages.dev/api/stats?x=1'), waitUntil: p => pending.push(p) };
   const a = await onRequestGet(ctx); await Promise.all(pending);
   const b = await onRequestGet(ctx);
-  assert.equal(calls, 2);  // setup_stats + reported_stats, once
+  assert.equal(calls, 1);  // setup_stats, once
   assert.equal(a.headers.get('cache-control'), 'public, max-age=300');
   assert.deepEqual(await b.json(), { setups: [{ hardware_id: 'd4090' }], reported: [] });
 });

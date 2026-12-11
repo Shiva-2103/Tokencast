@@ -123,6 +123,24 @@ export function matchHardware(gpuName, hardware) {
   return best ? best.h : null;
 }
 
+/**
+ * Find our model entry for a GGUF file name, as llama.cpp and LM Studio report it,
+ * e.g. "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf" -> Llama 3.1 8B.
+ * Every word of the model's name must appear in the file name; the longest name wins,
+ * so "Qwen3 30B-A3B" beats "Qwen3 14B" only when 30b and a3b are both there.
+ */
+export function modelForFile(file, models) {
+  const words = s => String(s || '').toLowerCase().replace(/\.gguf$/, '').split(/[^a-z0-9]+/).filter(Boolean);
+  // "3.1" in a name is two words, "3" and "1"; "gpt-oss-20b" is three
+  const have = new Set(words(String(file).split(/[\\/]/).pop()));
+  let best = null;
+  for (const m of models) {
+    const need = words(m.name);
+    if (need.length && need.every(w => have.has(w)) && (!best || need.length > best.n)) best = { m, n: need.length };
+  }
+  return best ? best.m : null;
+}
+
 /** Middle value of a list; ignores a single odd run. */
 export function median(xs) {
   const s = xs.filter(x => Number.isFinite(x)).sort((a, b) => a - b);

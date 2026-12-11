@@ -14,9 +14,8 @@ type Row = Record<string, unknown>;
 type Result = { ok: true; row: Row } | { ok: false; error: string };
 export type Checks = {
   matchHardware?: (gpuName: string) => string | null;
-  hardwareName?: (hardwareId: string) => string | null;   // known machine → its display name
-  modelExists?: (modelId: string) => boolean;
   modelTags?: (modelId: string) => string[] | null;
+  modelForFile?: (file: string) => string | null;          // GGUF file name (llama.cpp, LM Studio) → model id
   estimate?: (hardwareId: string, modelId: string, bits: number, ctx: number, engine: string) => number | null;
 };
 
@@ -28,6 +27,15 @@ const id = (v: unknown): string | null =>
   typeof v === 'string' && /^[a-z0-9]{2,16}$/.test(v) ? v : null;
 const base = (tag: string) => tag.toLowerCase().split(':')[0];
 
+/** Held for review: more than 3× faster or under a quarter of our forecast. */
+export const farOff = (tps: number, est: number) => tps > est * 3 || tps < est / 4;
+
+/**
+ * The first run of a setup sets what everyone sees until a second machine agrees, so it gets
+ * a narrower window: 0.5× to 1.6× of our forecast. Later runs use farOff only.
+ */
+export const firstRunHeld = (tps: number, est: number | null) => est != null && est > 0 && (tps > est * 1.6 || tps < est * 0.5);
+
 export function validateRun(b: unknown, checks: Checks = {}): Result {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return { ok: false, error: 'body must be a JSON object' };
   const r = b as Row;
@@ -37,33 +45,24 @@ export function validateRun(b: unknown, checks: Checks = {}): Result {
   if (!engine || !ENGINES.includes(engine)) return { ok: false, error: 'unknown engine' };
   const genTps = num(r.genTps, 0.01, 4999);
   if (genTps == null) return { ok: false, error: 'genTps out of range' };
-  const source = r.source === 'paste' ? 'paste' : 'cli';
+  // Only the CLI can share. The website form that took typed-in numbers is gone.
+  if (r.source != null && r.source !== 'cli') return { ok: false, error: 'share runs with npx tokencast bench' };
 
-  let gpuName: string | null, modelTag: string | null, hardwareId: string | null, modelId: string | null;
-  if (source === 'paste') {
-    // Website form: the person picks a machine and a model from our lists.
-    hardwareId = id(r.hardwareId);
-    const name = hardwareId && checks.hardwareName ? checks.hardwareName(hardwareId) : null;
-    if (!hardwareId || (checks.hardwareName && !name)) return { ok: false, error: 'pick a machine from the list' };
-    modelId = id(r.modelId);
-    if (!modelId || (checks.modelExists && !checks.modelExists(modelId))) return { ok: false, error: 'pick a model from the list' };
-    gpuName = name ?? hardwareId;
-    modelTag = str(r.modelTag) ?? (checks.modelTags?.(modelId)?.[0] ?? modelId);
-    if (num(r.bits, 2, 32) == null) return { ok: false, error: 'pick a precision' };
-  } else {
-    gpuName = str(r.gpuName);
-    if (!gpuName) return { ok: false, error: 'gpuName missing' };
-    modelTag = str(r.modelTag);
-    if (!modelTag) return { ok: false, error: 'modelTag missing' };
-    // Hardware: the server's own match from the GPU name wins over what the client sent.
-    hardwareId = checks.matchHardware ? checks.matchHardware(gpuName) : id(r.hardwareId);
-    // Model: keep the client's pick only if the tag belongs to that model's family.
-    modelId = id(r.modelId);
+  const gpuName = str(r.gpuName);
+  if (!gpuName) return { ok: false, error: 'gpuName missing' };
+  const modelTag = str(r.modelTag);
+  if (!modelTag) return { ok: false, error: 'modelTag missing' };
+  // Hardware: the server's own match from the GPU name wins over what the client sent.
+  const hardwareId = checks.matchHardware ? checks.matchHardware(gpuName) : id(r.hardwareId);
+  // Model: Ollama tags must belong to the claimed model's family; GGUF file names
+  // (llama.cpp, LM Studio) are matched by the server itself.
+  let modelId = id(r.modelId);
+  if (engine === 'ollama') {
     if (modelId && checks.modelTags) {
       const tags = checks.modelTags(modelId);
-      if (!tags || !tags.some(t => base(t) === base(modelTag!))) modelId = null;
+      if (!tags || !tags.some(t => base(t) === base(modelTag))) modelId = null;
     }
-  }
+  } else if (checks.modelForFile) modelId = checks.modelForFile(modelTag);
 
   const bits = num(r.bits, 2, 32);
   const ctx = num(r.ctx, 128, 2_000_000);
@@ -77,7 +76,7 @@ export function validateRun(b: unknown, checks: Checks = {}): Result {
     ? (hardwareId && modelId ? checks.estimate(hardwareId, modelId, bits ?? 4, ctx ?? 4096, engine) : null)
     : num(r.estimateTps, 0, 5000);
   // far off the forecast: keep it, but hold it out of the summary until someone looks
-  const outlier = estimate ? genTps > estimate * 3 || genTps < estimate / 4 : false;
+  const outlier = estimate ? farOff(genTps, estimate) : false;
 
   return {
     ok: true,
@@ -102,7 +101,7 @@ export function validateRun(b: unknown, checks: Checks = {}): Result {
       vram_share: num(r.vramShare, 0, 1),
       estimate_tps: estimate == null ? null : Math.round(estimate * 100) / 100,
       status: outlier ? 'outlier' : 'ok',
-      source
+      source: 'cli'
     }
   };
 }

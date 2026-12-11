@@ -1,0 +1,19 @@
+name: My run was held or looks wrong
+description: The CLI said your result is held for a look, or a number on the site seems off.
+labels: [review]
+body:
+  - type: input
+    id: gpu
+    attributes: { label: GPU, description: "As the CLI printed it, e.g. NVIDIA GeForce RTX 5060 Laptop GPU" }
+    validations: { required: true }
+  - type: input
+    id: model
+    attributes: { label: Model tag, description: "e.g. llama3.1:8b" }
+    validations: { required: true }
+  - type: textarea
+    id: output
+    attributes: { label: CLI output, description: "Paste the whole tokencast bench output. It holds no prompts or personal data.", render: text }
+    validations: { required: true }
+  - type: textarea
+    id: notes
+    attributes: { label: Anything unusual?, description: "Power mode, other apps running, overclock, a second GPU…" }

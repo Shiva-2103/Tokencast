@@ -1,0 +1,24 @@
+# Weekly open-data export and backup of the public summary (data/setup_stats.json and .csv).
+# Uses only the public read-only key; raw runs are never exported.
+name: Open data export
+on:
+  schedule:
+    - cron: '41 5 * * 2'   # Tuesdays, 11:11 IST
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/export-data.js
+      - name: Commit if anything changed
+        run: |
+          git config user.name "tokencast-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/setup_stats.json data/setup_stats.csv
+          git diff --cached --quiet && echo "No changes." || (git commit -m "Weekly open data export" && git push)

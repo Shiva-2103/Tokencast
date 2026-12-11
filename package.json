@@ -10,7 +10,9 @@
     "sync": "node scripts/hf-sync.js",
     "build:site": "node scripts/build-site.js",
     "cli": "node packages/cli/bin/tokencast.js",
-    "prices": "node scripts/price-sync.js && node scripts/build-site.js"
+    "prices": "node scripts/price-sync.js && node scripts/build-site.js",
+    "export": "node scripts/export-data.js",
+    "calibrate": "node scripts/calibrate.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.2.17"

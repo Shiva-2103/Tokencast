@@ -98,3 +98,16 @@ test('moeEfficiency slows MoE models only, and only where calibrated', () => {
   const other = estimate(hw('l4060'), md('q30'), { bits: 4, ctx: 4096 }).tps;
   assert.equal(estimate(hw('l4060'), md('q30'), { bits: 4, ctx: 4096, calibration: cal }).tps, other);
 });
+
+test('modelForFile maps GGUF file names to our models', async () => {
+  const { modelForFile } = await import('../src/index.js');
+  const id = f => modelForFile(f, MD)?.id ?? null;
+  assert.equal(id('Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf'), 'l8');
+  assert.equal(id('/models/Llama-3.2-3B-Instruct-Q4_K_M.gguf'), 'l3b');
+  assert.equal(id('C:\\models\\gemma-3-12b-it-Q4_K_M.gguf'), 'g12');
+  assert.equal(id('Qwen3-30B-A3B-Instruct-2507-Q4_K_M.gguf'), 'q30');
+  assert.equal(id('Qwen3-14B-Q4_K_M.gguf'), 'q14');
+  assert.equal(id('gpt-oss-20b-mxfp4.gguf'), 'o20');
+  assert.equal(id('Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf'), 'm24');
+  assert.equal(id('Phi-4-mini-instruct-Q4_K_M.gguf'), null);
+});

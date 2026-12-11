@@ -1,16 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateRun } from '../functions/submit-run/validate.ts';
-import { estimate, matchHardware } from '../../packages/core/src/index.js';
+import { validateRun, firstRunHeld, farOff } from '../functions/submit-run/validate.ts';
+import { estimate, matchHardware, modelForFile } from '../../packages/core/src/index.js';
 import { readFileSync } from 'node:fs';
 
 const load = f => JSON.parse(readFileSync(new URL(`../../packages/core/data/${f}`, import.meta.url), 'utf8'));
 const HW = load('hardware.json').hardware, MODELS = load('models.json').models, CAL = load('calibration.json');
 const checks = {
   matchHardware: n => matchHardware(n, HW)?.id ?? null,
-  hardwareName: id => HW.find(h => h.id === id)?.name ?? null,
-  modelExists: id => MODELS.some(m => m.id === id),
   modelTags: id => MODELS.find(m => m.id === id)?.ollama ?? null,
+  modelForFile: f => modelForFile(f, MODELS)?.id ?? null,
   estimate: (h, m, bits, ctx, engine) => {
     const r = estimate(HW.find(x => x.id === h), MODELS.find(x => x.id === m), { bits, ctx, engine, calibration: CAL });
     return r.state === 'clear' ? r.tps : null;
@@ -58,16 +57,24 @@ test('held when far from OUR forecast, whatever the client claims', () => {
   assert.equal(validateRun({ ...good, genTps: 371, estimateTps: undefined }, checks).row.status, 'outlier');
 });
 
-test('website (paste) runs: machine and model must come from our lists', () => {
+test('typed-in (paste) runs are refused: only the CLI can share', () => {
   const paste = { source: 'paste', deviceKey: '0b6f1c2e-9a1d-4e5f-8a7b-123456789abc', engine: 'lmstudio', hardwareId: 'l5060', modelId: 'l8', bits: 4, genTps: 41.2 };
   const v = validateRun(paste, checks);
-  assert.equal(v.ok, true);
-  assert.equal(v.row.source, 'paste');
-  assert.equal(v.row.gpu_name, 'RTX 5060 Laptop');
-  assert.equal(v.row.model_tag, 'llama3.1:8b');
-  assert.equal(validateRun({ ...paste, hardwareId: 'zz999' }, checks).ok, false);
-  assert.equal(validateRun({ ...paste, modelId: 'nope' }, checks).ok, false);
-  assert.equal(validateRun({ ...paste, bits: undefined }, checks).ok, false);
-  assert.equal(validateRun({ ...paste, genTps: 500 }, checks).row.status, 'outlier');
+  assert.equal(v.ok, false);
+  assert.match(v.error, /npx tokencast bench/);
   assert.equal(validateRun(good, checks).row.source, 'cli');
+});
+
+test('llama.cpp runs: the server reads the model from the GGUF file name', () => {
+  const ll = { ...good, engine: 'llama.cpp', modelTag: 'Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf', modelId: 'q32' };
+  assert.equal(validateRun(ll, checks).row.model_id, 'l8');           // the client's 'q32' is ignored
+  assert.equal(validateRun({ ...ll, modelTag: 'mystery-model.gguf' }, checks).row.model_id, null);
+});
+
+test('the first run of a setup gets a narrower window', () => {
+  assert.equal(firstRunHeld(51.5, 45.8), false);    // the real 5060 run, 1.12x
+  assert.equal(firstRunHeld(80, 45.8), true);       // 1.75x: wait for a look
+  assert.equal(firstRunHeld(20, 45.8), true);       // 0.44x
+  assert.equal(firstRunHeld(20, null), false);      // no forecast, nothing to compare
+  assert.equal(farOff(80, 45.8), false);            // later runs only use the 3x / quarter rule
 });

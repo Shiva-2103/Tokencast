@@ -8,7 +8,7 @@ body:
     validations: { required: true }
   - type: dropdown
     id: category
-    attributes: { label: Type, options: [Laptop, Desktop card, AI workstation, Cloud / datacenter] }
+    attributes: { label: Type, options: [Laptop, Desktop card, AI workstation, Free cloud (Kaggle, Colab), Cloud / datacenter] }
     validations: { required: true }
   - type: input
     id: memory

@@ -42,23 +42,43 @@ test('Verified needs 3 networks: many device keys from one place are not enough'
   assert.equal(s.verified, true);
 });
 
-test('pasted runs show in reported_stats only, never in setup_stats', async () => {
+test('pasted rows never reach setup_stats, and reported_stats is gone', async () => {
   const db = new PGlite();
   await db.exec('create role anon; create role authenticated; create role service_role;');
   const dir = new URL('../migrations/', import.meta.url);
   for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-  const ins = (dev, ip, src, tps) => db.query(
-    `insert into runs (device_hash, ip_hash, gpu_name, hardware_id, engine, model_id, model_tag, bits, gen_tps, source)
-     values ($1, $2, 'RTX 5060 Laptop', 'l5060', 'ollama', 'l3b', 'llama3.2:3b', 4, $4, $3)`, [dev, ip, src, tps]);
-  for (const [d, n] of [['p1', 'a'], ['p2', 'b'], ['p3', 'c']]) await ins(d, n, 'paste', 88);
+  await db.query(`insert into runs (device_hash, ip_hash, gpu_name, hardware_id, engine, model_id, model_tag, bits, gen_tps, source)
+                  values ('p1', 'a', 'RTX 5060 Laptop', 'l5060', 'ollama', 'l3b', 'llama3.2:3b', 4, 88, 'paste')`);
   assert.equal((await db.query('select * from setup_stats')).rows.length, 0);
-  const rep = (await db.query('select * from reported_stats')).rows[0];
-  assert.equal(Number(rep.median_tps), 88);
-  assert.equal(rep.devices, 3);
-  await ins('c1', 'z', 'cli', 90.4);
-  const s = (await db.query('select * from setup_stats')).rows[0];
-  assert.equal(s.devices, 1);
-  assert.equal(s.verified, false);
+  const rep = await db.query(`select to_regclass('public.reported_stats') as v`);
+  assert.equal(rep.rows[0].v, null);
+});
+
+test('review queue: owner-only, approve and block work', async () => {
+  const db = new PGlite();
+  await db.exec('create role anon; create role authenticated; create role service_role;');
+  const dir = new URL('../migrations/', import.meta.url);
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
+  const ins = (dev, tps, status) => db.query(
+    `insert into runs (device_hash, ip_hash, gpu_name, hardware_id, engine, model_id, model_tag, bits, gen_tps, estimate_tps, status)
+     values ($1, 'net-' || $1, 'RTX 5060 Laptop', 'l5060', 'ollama', 'l8', 'llama3.1:8b', 4, $2, 45.8, $3) returning id`, [dev, tps, status]);
+  const held = (await ins('d1', 90, 'outlier')).rows[0].id;
+  const fake = (await ins('d2', 400, 'outlier')).rows[0].id;
+  let q = (await db.query('select * from review_queue order by gen_tps')).rows;
+  assert.equal(q.length, 2);
+  assert.equal(Number(q[0].ratio), 1.97);
+  // the public key can't see the queue, the block list or call the actions
+  const priv = async (obj, p) => (await db.query(`select has_table_privilege('anon', '${obj}', '${p}') as ok`)).rows[0].ok;
+  assert.equal(await priv('public.review_queue', 'select'), false);
+  assert.equal(await priv('public.blocked', 'select'), false);
+  const fn = (await db.query(`select has_function_privilege('anon', 'public.approve_run(uuid)', 'execute') as ok`)).rows[0].ok;
+  assert.equal(fn, false);
+  await db.query('select approve_run($1)', [held]);
+  assert.equal(Number((await db.query('select median_tps from setup_stats')).rows[0].median_tps), 90);
+  await db.query(`select block_device($1, 'fake')`, [fake]);
+  assert.equal((await db.query(`select kind from blocked`)).rows[0].kind, 'device');
+  assert.equal((await db.query(`select status from runs where id = $1`, [fake])).rows[0].status, 'hidden');
+  assert.equal((await db.query('select * from review_queue')).rows.length, 0);
 });
 
 test('cloud GPUs: never Verified, and runs that spilled into RAM still count', async () => {

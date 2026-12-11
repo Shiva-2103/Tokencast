@@ -553,9 +553,7 @@ td small{display:block;color:#5a6890;font-size:12px}
 .fcbar-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fcbar b{color:var(--mari2);font-weight:500;white-space:nowrap}
 @media(max-width:759px){
-  .fc-list .runlist{display:flex;gap:8px;overflow-x:auto;max-height:none;scroll-snap-type:x mandatory;padding-bottom:6px}
-  .fc-list .runlist li{flex:0 0 150px;scroll-snap-align:start;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;border:1px solid var(--nline);border-top:1px solid var(--nline);border-radius:14px;padding:10px}
-  .fc-list .runlist li b{grid-column:1/-1}
+  .fc-list .runlist{max-height:none}
   .fc-speed b{font-size:64px}
 }
 @media (prefers-reduced-motion:reduce){.dots i.on{animation:none}}
@@ -698,3 +696,14 @@ td small{display:block;color:#5a6890;font-size:12px}
 .hh .verdict small{display:block;font-size:13.5px;color:var(--nmute);margin-top:4px}
 .hh-watch{justify-self:start}
 @media(max-width:560px){.hh-pick{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'a s' 'b s'}.hh-pick .mpill.a{grid-area:a}.hh-pick .mpill.b{grid-area:b}.hh-pick .swap{grid-area:s;transform:rotate(90deg)}.hh{padding:16px;gap:14px}.hh-num b{font-size:21px}.hh-pick .mpill select{padding-left:30px;font-size:14px}.hh-pick .mpill .dot{left:11px}.hh-watch{justify-self:stretch}}
+
+/* v0.6.1: readable live note, short model list on phones, focus rings */
+#liveNote{display:inline-block;margin-top:14px;padding:10px 14px;border-radius:14px;background:rgba(12,17,13,.82);color:var(--ntext);font-size:13.5px;line-height:1.5;border:1px solid var(--nline)}
+#liveNote b{color:var(--mari2);font-weight:600}
+.runmore{display:none;width:100%;margin-top:8px;min-height:44px;border-radius:12px;border:1px solid #2e4231;background:transparent;color:var(--ntext);font:500 14px "Inter Tight",sans-serif;cursor:pointer}
+@media(max-width:759px){
+  .runlist.clip li:nth-child(n+6){display:none}
+  .runmore{display:block}
+}
+:focus-visible{outline:2px solid var(--mari);outline-offset:2px}
+select:focus-visible,button:focus-visible{outline:2px solid var(--mari);outline-offset:2px}

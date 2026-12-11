@@ -24,15 +24,16 @@ function serve(handler) {
   });
 }
 const run = (args, env) => new Promise(res =>
-  execFile('node', [bin, ...args], { env: { ...process.env, NO_COLOR: '1', ...env } }, (err, stdout, stderr) => res({ code: err ? err.code : 0, stdout, stderr })));
+  execFile('node', [bin, ...args], { env: { ...process.env, NO_COLOR: '1', TOKENCAST_FREE_RAM_GB: '32', TOKENCAST_FREE_DISK_GB: '200', ...env } }, (err, stdout, stderr) => res({ code: err ? err.code : 0, stdout, stderr })));
 
 // A pretend Ollama with one installed model, writing 256 tokens at about 42 tok/s
 function fakeOllama(calls) {
   let n = 0;
   return serve((url, body) => {
-    calls.push(url);
+    calls.push(url === '/api/generate' && body && body.keep_alive === 0 ? '/api/generate:unload' : url);
+    if (url === '/api/generate' && body && body.keep_alive === 0) return { done: true };
     if (url === '/api/version') return { version: '0.13.0' };
-    if (url === '/api/tags') return { models: [{ name: 'llama3.1:8b', details: { parameter_size: '8.0B', quantization_level: 'Q4_K_M', family: 'llama' } }] };
+    if (url === '/api/tags') return { models: [{ name: 'llama3.1:8b', size: 4.9e9, details: { parameter_size: '8.0B', quantization_level: 'Q4_K_M', family: 'llama' } }] };
     if (url === '/api/ps') return { models: [{ name: 'llama3.1:8b', size: 6e9, size_vram: 6e9, details: { parameter_size: '8.0B', quantization_level: 'Q4_K_M' } }] };
     if (url === '/api/generate') {
       if (body.options.num_predict === 8) return { eval_count: 8, eval_duration: 2e8, load_duration: 3e9 };
@@ -81,6 +82,7 @@ test('bench measures with Ollama, takes the median, saves locally, does not shar
   assert.equal(saved[0].genTps, 42.3);
   assert.equal(saved[0].shared, false);
   assert.equal(calls.filter(u => u === '/api/generate').length, 4); // 1 warm-up + 3 timed
+  assert.equal(calls.filter(u => u === '/api/generate:unload').length, 1); // freed before the next model
 });
 
 test('--share uploads only numbers and hardware, never the prompt', async () => {
@@ -131,4 +133,130 @@ test('sharing goes to the public project by default, and "off" turns it off', as
   assert.equal(apiUrl({ apiUrl: 'http://127.0.0.1:54321/' }, {}), 'http://127.0.0.1:54321');
   assert.equal(apiUrl({ apiUrl: 'off' }, {}), '');
   assert.equal(apiUrl({}, { TOKENCAST_API_URL: '' }), '');
+});
+
+// ---------- v0.2: safety checks, error hints, fit, llama.cpp ----------
+import { fitCheck, explainEngineError, needFromFileGB } from '../src/guard.js';
+import { quantFromFile, loadedModel } from '../src/llamacpp.js';
+
+test('fitCheck: fits, cloudy, and the case that crashed a laptop', () => {
+  assert.equal(fitCheck({ needGB: 6, vramGB: 8, freeRamGB: 8, freeDiskGB: 50 }).level, 'ok');
+  const cloudy = fitCheck({ needGB: 10.2, vramGB: 8, freeRamGB: 9, freeDiskGB: 50 });
+  assert.equal(cloudy.level, 'warn');
+  assert.match(cloudy.lines[0], /runs from RAM/);
+  // gpt-oss:20b on an 8 GB laptop with 16 GB RAM and Windows using half of it
+  const crash = fitCheck({ needGB: 14.5, vramGB: 8, freeRamGB: 6, freeDiskGB: 1 });
+  assert.equal(crash.level, 'stop');
+  assert.match(crash.lines.join(' '), /only 6\.0? ?GB of RAM is free|only 6 GB of RAM is free/);
+  // enough RAM but a nearly full system drive: still stop
+  assert.equal(fitCheck({ needGB: 12, vramGB: 8, freeRamGB: 12, freeDiskGB: 3 }).level, 'stop');
+  assert.ok(needFromFileGB(13e9) > 12);
+});
+
+test('engine errors become one sentence a person can act on', () => {
+  const cuda = explainEngineError('Ollama /api/generate: HTTP 500 {"error":"llama-server process has terminated: exit status 0xc0000409: ... CUDA error: shared object initialization failed"}');
+  assert.equal(cuda.crash, true);
+  assert.match(cuda.hint, /Quit Ollama/);
+  assert.match(explainEngineError('cudaMalloc failed: out of memory').reason, /ran out of memory/);
+  assert.match(explainEngineError('model "x" not found, try pulling it first').hint, /ollama pull/);
+  assert.match(explainEngineError('fetch failed').reason, /stopped answering/);
+});
+
+test('bench refuses a model that would overflow RAM, unless --force', async () => {
+  // A 40 GB model this list doesn't know: too big for any test machine's card, real GPU or not.
+  const calls = [];
+  const ol = await serve((url, body) => {
+    calls.push(url);
+    if (url === '/api/version') return { version: '0.13.0' };
+    if (url === '/api/tags') return { models: [{ name: 'mystery:70b', size: 40e9, details: { parameter_size: '70B', quantization_level: 'Q4_K_M' } }] };
+    if (url === '/api/ps') return { models: [] };
+    if (url === '/api/generate' && body.keep_alive === 0) return { done: true };
+    if (url === '/api/generate') return { eval_count: 256, eval_duration: 256 / 3 * 1e9, prompt_eval_count: 30, prompt_eval_duration: 1e8 };
+    return { status: 404, body: {} };
+  });
+  try {
+    const env = { OLLAMA_HOST: `127.0.0.1:${ol.address().port}`, TOKENCAST_HOME: mkdtempSync(join(tmpdir(), 'tc-')), TOKENCAST_FREE_RAM_GB: '2', TOKENCAST_FREE_DISK_GB: '1' };
+    const r = await run(['bench', 'mystery:70b', '--no-share'], env);
+    assert.match(r.stdout, /not loaded: not enough memory/);
+    assert.equal(calls.filter(u => u === '/api/generate').length, 0, 'nothing was loaded');
+    const f = await run(['bench', 'mystery:70b', '--no-share', '--force'], env);
+    assert.match(f.stdout, /Measured 3\.00? tok\/s/);
+  } finally { ol.close(); }
+});
+
+test('a GPU crash prints a hint, and two crashes stop the bench', async () => {
+  const calls = [];
+  const ol = await serve((url, body) => {
+    calls.push(url);
+    if (url === '/api/version') return { version: '0.40.21' };
+    if (url === '/api/tags') return { models: [
+      { name: 'llama3.2:3b', size: 2e9, details: { parameter_size: '3.2B', quantization_level: 'Q4_K_M' } },
+      { name: 'llama3.1:8b', size: 4.9e9, details: { parameter_size: '8.0B', quantization_level: 'Q4_K_M' } },
+      { name: 'gemma3:12b', size: 8.1e9, details: { parameter_size: '12.2B', quantization_level: 'Q4_K_M' } }] };
+    if (url === '/api/generate' && body.keep_alive === 0) return { done: true };
+    if (url === '/api/generate') return { status: 500, body: { error: 'llama-server process has terminated: exit status 0xc0000409: CUDA error: shared object initialization failed' } };
+    return { status: 404, body: {} };
+  });
+  const r = await run(['bench', '--no-share'], { OLLAMA_HOST: `127.0.0.1:${ol.address().port}`, TOKENCAST_HOME: mkdtempSync(join(tmpdir(), 'tc-')) });
+  ol.close();
+  assert.match(r.stdout, /failed: the engine crashed while starting the GPU/);
+  assert.match(r.stdout, /Quit Ollama/);
+  assert.match(r.stdout, /Stopping: the engine failed twice/);
+  assert.ok(!/gemma3:12b via/.test(r.stdout), 'the third model is not tried');
+  assert.ok(r.stdout.indexOf('llama3.2:3b via') < r.stdout.indexOf('llama3.1:8b via'), 'smallest first');
+});
+
+test('fit says whether a model will fit before downloading', async () => {
+  const r = await run(['fit', 'gpt-oss:20b', '--gpu', 'l5060', '--json'], { TOKENCAST_HOME: mkdtempSync(join(tmpdir(), 'tc-')) });
+  const j = JSON.parse(r.stdout);
+  assert.equal(j.model, 'o20');
+  assert.ok(j.downloadGB > 10 && j.needGB > 12);
+  assert.equal(j.state, 'cloud');
+  const t = await run(['fit', 'Llama 3.1 8B', '--gpu', 'l5060'], { TOKENCAST_HOME: mkdtempSync(join(tmpdir(), 'tc-')) });
+  assert.match(t.stdout, /Fits on that card/);
+  const u = await run(['fit', 'some-unknown-model'], { TOKENCAST_HOME: mkdtempSync(join(tmpdir(), 'tc-')) });
+  assert.match(u.stdout, /not in the Tokencast model list/);
+});
+
+test('llama.cpp: reads the loaded GGUF, times /completion, saves engine llama.cpp', async () => {
+  assert.equal(quantFromFile('Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf'), 'Q4_K_M');
+  assert.equal(quantFromFile('gpt-oss-20b-mxfp4.gguf'), 'MXFP4');
+  assert.equal(loadedModel({ model_path: '/m/Qwen3-14B-Q8_0.gguf' }).quant, 'Q8_0');
+  let n = 0;
+  const ls = await serve((url, body) => {
+    if (url === '/props') return { model_path: '/models/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf', build_info: 'b6000-abc' };
+    if (url === '/completion') {
+      if (body.n_predict === 8) return { content: 'hi', timings: { predicted_n: 8, predicted_per_second: 30 } };
+      assert.equal(body.cache_prompt, false);
+      return { content: 'x', timings: { predicted_n: 256, predicted_per_second: [50, 52, 51][n++ % 3], prompt_per_second: 900 } };
+    }
+    return { status: 404, body: {} };
+  });
+  const home = mkdtempSync(join(tmpdir(), 'tc-'));
+  const r = await run(['bench', '--engine', 'llama.cpp', '--url', `127.0.0.1:${ls.address().port}`, '--gpu', 'l5060', '--no-share'], { TOKENCAST_HOME: home });
+  ls.close();
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /Engine  llama\.cpp b6000-abc/);
+  assert.match(r.stdout, /Measured 51\.0 tok\/s/);
+  const saved = JSON.parse(readFileSync(join(home, 'runs.jsonl'), 'utf8').trim());
+  assert.equal(saved.engine, 'llama.cpp');
+  assert.equal(saved.modelId, 'l8');
+  assert.equal(saved.quant, 'Q4_K_M');
+  assert.equal(saved.bits, 4);
+});
+
+test('bench --ctx is recorded with the run', async () => {
+  const ol = await fakeOllama([]), home = mkdtempSync(join(tmpdir(), 'tc-'));
+  await run(['bench', '--gpu', 'l5060', '--no-share', '--ctx', '8192'], { OLLAMA_HOST: `127.0.0.1:${ol.address().port}`, TOKENCAST_HOME: home });
+  ol.close();
+  const saved = JSON.parse(readFileSync(join(home, 'runs.jsonl'), 'utf8').trim());
+  assert.equal(saved.ctx, 8192);
+});
+
+test('--gpus all: two identical cards are one machine', async () => {
+  const { combineGpus } = await import('../src/detect.js');
+  const two = combineGpus([{ name: 'Tesla T4', vramGB: 15, driver: '580' }, { name: 'Tesla T4', vramGB: 15, driver: '580' }]);
+  assert.deepEqual(two, [{ name: '2x Tesla T4', vramGB: 30, driver: '580' }]);
+  const mixed = [{ name: 'RTX 4090', vramGB: 24 }, { name: 'RTX 3060', vramGB: 12 }];
+  assert.equal(combineGpus(mixed), mixed);
 });

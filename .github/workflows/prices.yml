@@ -1,5 +1,5 @@
 # Weekly refresh of Indian prices from Flipkart, Amazon India and Google Shopping (SerpApi
-# free plan: 250 searches a month; this uses about 42 a week). Needs the secret SERPAPI_KEY.
+# free plan: 250 searches a month; about 20 a week for the listed machines). Needs the secret SERPAPI_KEY.
 name: Refresh prices
 on:
   schedule:

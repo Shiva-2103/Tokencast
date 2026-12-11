@@ -47,6 +47,8 @@ ollama pull llama3.2:3b
 npx tokencast bench
 ```
 
+Thinking of a bigger model? `npx tokencast fit gpt-oss:20b` checks memory and disk before you download it.
+
 It finds your GPU, times three answers and **asks before sharing anything**.
 It shares the GPU, driver, model and speed. Never your prompts, your files or your IP address.
 
@@ -57,8 +59,8 @@ No GPU? Measure a free Tesla T4 with the [Kaggle notebook](kaggle/tokencast-t4.i
 | | |
 |---|---|
 | **Formula** | One small JavaScript file shared by the website, the CLI and the server, so all three always agree. |
-| **CLI** | [`tokencast`](https://www.npmjs.com/package/tokencast) on npm. No dependencies. Measures with Ollama. |
-| **Data** | Supabase. Every upload is checked on the server; only summaries are public. |
+| **CLI** | [`tokencast`](https://www.npmjs.com/package/tokencast) on npm. No dependencies. Measures with Ollama or llama.cpp, and checks memory before loading. |
+| **Data** | Supabase. Every upload is checked on the server; only summaries are public, and they're exported weekly to [`data/`](data). |
 | **Website** | Cloudflare Pages, a 3D scroll film in plain JavaScript and three.js. |
 | **Prices** | Flipkart and Amazon India, refreshed weekly by a GitHub Action. |
 

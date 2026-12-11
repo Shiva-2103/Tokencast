@@ -130,6 +130,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-betw
     <ul class="rules">
       <li><b>Only the tool counts</b><span>Numbers come from <code>tokencast bench</code>, not typed in. The server re-reads the GPU name and the model, and checks the speed against its own forecast.</span></li>
       <li><b>Far-off runs wait</b><span>A run over 3× faster or under a quarter of the server's own forecast is held for a look before it shows.</span></li>
+      <li><b>First runs</b><span>The first run of a machine and model sets the number everyone sees, so it must land within 0.5× to 1.6× of the forecast, or it waits for a look too.</span></li>
+      <li><b>Bad actors</b><span>A machine or network caught sharing made-up numbers is blocked, and its runs are hidden.</span></li>
       <li><b>Partly in RAM</b><span>On laptops and desktops, runs where the model didn't fully fit on the card are kept but not shown: their speed depends on that computer's RAM and CPU.</span></li>
       <li><b>Free cloud GPUs</b><span>Kaggle and Colab hand out the same machine to everyone, so partly-in-RAM runs count there. They stay at Measured: every session is a new machine, so one person could look like three.</span></li>
       <li><b>Limits</b><span>20 runs a day from one machine, 40 from one network.</span></li>
@@ -141,12 +143,14 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-betw
     <h2>Add <em>yours</em></h2>
     <p>Five minutes on a machine with an NVIDIA GPU: install <a href="https://nodejs.org" rel="noopener">Node.js</a> and <a href="https://ollama.com/download" rel="noopener">Ollama</a>, pull a model, then run:</p>
     <p><code>npx tokencast bench</code></p>
+    <p>Not sure a model fits? <code>npx tokencast fit gpt-oss:20b</code> checks memory and disk before you download it. Already using llama.cpp? Add <code>--engine llama.cpp</code>.</p>
     <p>Or measure a free Tesla T4 with the <a href="https://github.com/Shiva-2103/tokencast/tree/main/kaggle" rel="noopener">Kaggle notebook</a>.</p>
   </section>
 
   <section>
     <h2>Versions</h2>
     <ul class="ver">
+      <li><b>v0.6.1</b><span>Safer benches (memory and disk checks, plain error messages, <code>fit</code>), llama.cpp support, review queue and blocking, 2× Tesla T4, weekly open-data export.</span></li>
       <li><b>v0.6</b><span>Free cloud tab with the Tesla T4, formula tuned from two Kaggle sessions, speed ranges, real data first, about ten listed machines.</span></li>
       <li><b>v0.5</b><span>Live numbers: the <code>tokencast</code> CLI on npm, Supabase behind it, the site on Cloudflare Pages, India prices from Flipkart and Amazon.</span></li>
       <li><b>v0.4</b><span>The design build: the 3D scroll film, weather states and the forecast tool, on sample data.</span></li>
@@ -160,21 +164,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-betw
   <span>Hardware drawn as art · not affiliated with NVIDIA or any model maker</span>
 </div></footer>
 
-<script>
-// Live counts from the cached summaries (Cloudflare /api/stats). Text only, never markup.
-(function () {
-  var el = document.getElementById('live');
-  fetch('/api/stats').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
-    var rows = (d && d.setups) || [], hw = {}, runs = 0, ver = 0;
-    rows.forEach(function (x) { hw[x.hardware_id] = 1; runs += Number(x.runs) || 0; if (x.verified) ver++; });
-    var n = Object.keys(hw).length;
-    el.textContent = '';
-    var add = function (t, b) { var s = document.createElement(b ? 'b' : 'span'); s.textContent = t; el.appendChild(s); };
-    add('Live: '); add(String(rows.length), 1); add(' setups measured from '); add(String(runs), 1);
-    add(' shared runs on '); add(String(n), 1); add(n === 1 ? ' machine type' : ' machine types');
-    add(' · '); add(String(ver), 1); add(' Verified');
-  }).catch(function () { el.textContent = 'Live counts appear on the live site.'; });
-})();
-</script>
+<script src="js/about.js"></script>
 </body>
 </html>

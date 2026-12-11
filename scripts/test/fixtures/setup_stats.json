@@ -1,0 +1,8 @@
+[
+ {"hardware_id":"l5060","model_id":"l3b","bits":4,"engine":"ollama","median_tps":90.39,"min_tps":90.39,"max_tps":90.39,"runs":1,"devices":1,"agreeing_devices":1,"verified":false,"cloud":false,"min_vram_share":1,"last_run_at":"2026-12-09T12:09:36Z"},
+ {"hardware_id":"l5060","model_id":"l8","bits":4,"engine":"ollama","median_tps":51.54,"min_tps":51.54,"max_tps":51.54,"runs":1,"devices":1,"agreeing_devices":1,"verified":false,"cloud":false,"min_vram_share":1,"last_run_at":"2026-12-10T15:37:26Z"},
+ {"hardware_id":"t4","model_id":"l8","bits":4,"engine":"ollama","median_tps":32.82,"min_tps":26.83,"max_tps":38.8,"runs":2,"devices":2,"agreeing_devices":0,"verified":false,"cloud":true,"min_vram_share":1,"last_run_at":"2026-12-10T18:11:00Z"},
+ {"hardware_id":"t4","model_id":"g12","bits":4,"engine":"ollama","median_tps":18.38,"min_tps":13.81,"max_tps":22.95,"runs":2,"devices":2,"agreeing_devices":0,"verified":false,"cloud":true,"min_vram_share":1,"last_run_at":"2026-12-10T18:09:00Z"},
+ {"hardware_id":"t4","model_id":"q14","bits":4,"engine":"ollama","median_tps":15.89,"min_tps":11.25,"max_tps":20.53,"runs":2,"devices":2,"agreeing_devices":0,"verified":false,"cloud":true,"min_vram_share":1,"last_run_at":"2026-12-10T18:07:00Z"},
+ {"hardware_id":"t4","model_id":"g27","bits":4,"engine":"ollama","median_tps":2.56,"min_tps":2.54,"max_tps":2.57,"runs":2,"devices":2,"agreeing_devices":2,"verified":false,"cloud":true,"min_vram_share":0.757,"last_run_at":"2026-12-10T17:50:00Z"}
+]

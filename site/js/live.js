@@ -1,6 +1,5 @@
 /* Live numbers shared by owners. Reads only the public summaries (never raw runs):
      setup_stats    measured with the CLI (Measured, Verified)
-     reported_stats pasted on the website (Reported)
    through the cached /api/stats on the live site, or straight from Supabase when that
    isn't there. The publishable key is meant to be public: it can only read summaries. */
 (function (TC) {
@@ -8,7 +7,6 @@
   var PUBLISHABLE_KEY = 'sb_publishable_3kqs_Q7SEGhC083oXe3UWw_NJFd1iYs';
   var SETUP_COLS = 'hardware_id,model_id,bits,engine,median_tps,runs,devices,agreeing_devices,verified,last_run_at,min_tps,max_tps,min_vram_share,cloud';
   var SETUP_COLS_OLD = 'hardware_id,model_id,bits,engine,median_tps,runs,devices,agreeing_devices,verified,last_run_at';
-  var REPORTED_COLS = 'hardware_id,model_id,bits,median_tps,runs,devices,last_run_at';
 
   var byKey = {}, repByKey = {};
   var live = TC.live = { status: 'loading', setups: 0, machines: 0, reported: 0, rows: [] };
@@ -53,9 +51,8 @@
       }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     };
     var direct = function () {
-      return Promise.all([rest('setup_stats', SETUP_COLS).catch(function () { return rest('setup_stats', SETUP_COLS_OLD); }),
-                          rest('reported_stats', REPORTED_COLS).catch(function () { return []; })])
-        .then(function (a) { return { setups: a[0], reported: a[1] }; });
+      return rest('setup_stats', SETUP_COLS).catch(function () { return rest('setup_stats', SETUP_COLS_OLD); })
+        .then(function (a) { return { setups: a, reported: [] }; });
     };
     // On the live site /api/stats is a cached copy (Cloudflare Pages Function).
     var cached = /^https?:$/.test(location.protocol)
