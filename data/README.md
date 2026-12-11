@@ -1,6 +1,6 @@
 # Open data
 
-`setup_stats.json` and `setup_stats.csv` are the public summary behind [tokencast.pages.dev](https://tokencast.pages.dev): one row per machine + model + precision + engine, refreshed every week by a GitHub Action.
+`setup_stats.json` and `setup_stats.csv` are the public summary behind [tokencast.fyi](https://tokencast.fyi): one row per machine + model + precision + engine, refreshed every week by a GitHub Action.
 
 | Column | Meaning |
 |---|---|

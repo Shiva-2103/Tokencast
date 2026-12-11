@@ -1,6 +1,6 @@
 # Tokencast · website
 
-This folder is the website served at [tokencast.pages.dev](https://tokencast.pages.dev): plain HTML, CSS and JavaScript, no build step.
+This folder is the website served at [tokencast.fyi](https://tokencast.fyi): plain HTML, CSS and JavaScript, no build step.
 
 | File | What it is |
 |---|---|

@@ -31,7 +31,7 @@ npx tokencast bench             # measures what you have, asks before sharing
 
 It shares GPU name, driver, engine version, model and speed. No prompts, no files, no IP (salted hash for rate limits only). Three machines on three networks that agree make a number Verified. Data is CC BY 4.0, code MIT.
 
-Site: https://tokencast.pages.dev
+Site: https://tokencast.fyi
 Code: https://github.com/Shiva-2103/Tokencast
 No GPU? Free Kaggle T4 notebook: https://www.kaggle.com/code/shivashanmugam21/tokencast-bench
 
@@ -43,13 +43,13 @@ Happy to hear where the formula is wrong, that's the point of it.
 
 Made a small CLI on top of Ollama's timings: `npx tokencast bench` measures tok/s for the models you have pulled (warm-up + 3 runs, median) and compares it with a forecast from your GPU's memory bandwidth. `npx tokencast fit <model>` tells you if a model will fit in VRAM + RAM before you pull it, which would have saved my laptop's C: drive from Windows' page file this week.
 
-Results can be shared (numbers only) to https://tokencast.pages.dev so people can see real speeds before buying a GPU. Would love runs from cards I don't have.
+Results can be shared (numbers only) to https://tokencast.fyi so people can see real speeds before buying a GPU. Would love runs from cards I don't have.
 
 ---
 
 ## X / Twitter (thread)
 
-1/ Before you spend ₹1 lakh on a laptop for local AI: how fast will it actually write? I built Tokencast to forecast tokens/sec for any model on any GPU, then check the forecast against real runs. https://tokencast.pages.dev
+1/ Before you spend ₹1 lakh on a laptop for local AI: how fast will it actually write? I built Tokencast to forecast tokens/sec for any model on any GPU, then check the forecast against real runs. https://tokencast.fyi
 
 2/ The formula: each token, the GPU reads the model once. Speed ≈ memory bandwidth ÷ model size. On an RTX 5060 laptop it said 90.8 tok/s for Llama 3.2 3B. Measured: 90.4.
 
@@ -74,4 +74,4 @@ Stack: a no-dependency Node CLI on npm, Supabase (Postgres, Row Level Security, 
 
 If you have an NVIDIA GPU, `npx tokencast bench` takes five minutes and helps the next buyer.
 
-https://tokencast.pages.dev
+https://tokencast.fyi

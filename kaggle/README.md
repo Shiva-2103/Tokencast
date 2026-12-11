@@ -2,7 +2,7 @@
 
 **Run it on Kaggle:** [kaggle.com/code/shivashanmugam21/tokencast-bench](https://www.kaggle.com/code/shivashanmugam21/tokencast-bench)
 
-No GPU at home? Kaggle lends you a Tesla T4 for free. This notebook measures how fast 9 open models write on it (tokens per second) and shares the numbers with [Tokencast](https://tokencast.pages.dev), so buyers can see real speeds instead of guesses.
+No GPU at home? Kaggle lends you a Tesla T4 for free. This notebook measures how fast 9 open models write on it (tokens per second) and shares the numbers with [Tokencast](https://tokencast.fyi), so buyers can see real speeds instead of guesses.
 
 | | |
 |---|---|

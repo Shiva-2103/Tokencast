@@ -128,7 +128,7 @@ flowchart LR
   B --> C[("runs<br/>private")]
   C --> D["setup_stats<br/>public summary"]
   D --> E["Cloudflare<br/>/api/stats · 5 min cache"]
-  E --> F["tokencast.pages.dev"]
+  E --> F["tokencast.fyi"]
 ```
 
 | Step | Where | What happens |
@@ -193,7 +193,7 @@ npx supabase functions deploy submit-run --use-api
 | Root directory | `site` |
 | Build output | `.` |
 
-Every push to `main` redeploys. `site/functions/api/stats.js` becomes `/api/stats`; `site/_headers` adds security headers.
+Every push to `main` redeploys. The site answers on **tokencast.fyi** (registered at Cloudflare, `www` redirects to it) and on `tokencast.pages.dev`. `site/functions/api/stats.js` becomes `/api/stats`; `site/_headers` adds security headers.
 
 ---
 

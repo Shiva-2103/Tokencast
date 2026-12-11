@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://tokencast.pages.dev"><img src="site/assets/og.png" alt="Tokencast: know the speed before you spend" width="100%"></a>
+  <a href="https://tokencast.fyi"><img src="site/assets/og.png" alt="Tokencast: know the speed before you spend" width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="https://tokencast.pages.dev"><b>tokencast.pages.dev</b></a> ·
+  <a href="https://tokencast.fyi"><b>tokencast.fyi</b></a> ·
   <a href="https://www.npmjs.com/package/tokencast">npm</a> ·
   <a href="docs/TECHNICAL.md">How it's built</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://tokencast.pages.dev/sitemap.xml
+Sitemap: https://tokencast.fyi/sitemap.xml

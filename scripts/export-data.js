@@ -35,7 +35,7 @@ export async function run(argv = process.argv.slice(2), outDir = join(ROOT, 'dat
   const i = argv.indexOf('--file');
   const rows = tidy(i >= 0 ? JSON.parse(readFileSync(argv[i + 1], 'utf8')) : await fetchStats());
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, 'setup_stats.json'), JSON.stringify({ license: 'CC BY 4.0', source: 'https://tokencast.pages.dev', setups: rows }, null, 2) + '\n');
+  writeFileSync(join(outDir, 'setup_stats.json'), JSON.stringify({ license: 'CC BY 4.0', source: 'https://tokencast.fyi', setups: rows }, null, 2) + '\n');
   writeFileSync(join(outDir, 'setup_stats.csv'), toCsv(rows));
   return rows;
 }
