@@ -52,7 +52,7 @@ Thinking of a bigger model? `npx tokencast fit gpt-oss:20b` checks memory and di
 It finds your GPU, times three answers and **asks before sharing anything**.
 It shares the GPU, driver, model and speed. Never your prompts, your files or your IP address.
 
-No GPU? Measure a free Tesla T4 with the [Kaggle notebook](kaggle/tokencast-t4.ipynb).
+No GPU? Measure a free Tesla T4: open the [Kaggle notebook](https://www.kaggle.com/code/shivashanmugam21/tokencast-bench), press **Copy & Edit**, then **Save & Run All**. It uses your own free Kaggle GPU hours. [More](kaggle/README.md).
 
 ## Under the hood
 

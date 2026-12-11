@@ -19,6 +19,8 @@ Please report security problems privately, using **Security → Report a vulnera
 
 > The Supabase key inside the website and the CLI is the **publishable** key. It is meant to be public: it can only read `setup_stats`. The secret key and `DEVICE_SALT` live only in Supabase secrets.
 
+> `setup_stats` is a security-invoker view over `private.setup_stats_rows()`, a function in a schema the API doesn't expose. That function is the only thing allowed to read `runs` on the public key's behalf, and it returns summaries only. Security Advisor's remaining notes ("RLS enabled, no policy" on `runs`, `blocked`, `cloud_hardware`) are on purpose: no policy means nobody but the server can read those tables.
+
 ---
 
 ## ***Threat model***

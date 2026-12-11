@@ -32,7 +32,8 @@ npx tokencast bench             # measures what you have, asks before sharing
 It shares GPU name, driver, engine version, model and speed. No prompts, no files, no IP (salted hash for rate limits only). Three machines on three networks that agree make a number Verified. Data is CC BY 4.0, code MIT.
 
 Site: https://tokencast.pages.dev
-Code: https://github.com/Shiva-2103/tokencast
+Code: https://github.com/Shiva-2103/Tokencast
+No GPU? Free Kaggle T4 notebook: https://www.kaggle.com/code/shivashanmugam21/tokencast-bench
 
 Happy to hear where the formula is wrong, that's the point of it.
 

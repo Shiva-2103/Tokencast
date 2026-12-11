@@ -168,6 +168,7 @@ flowchart LR
 | `20261209130000_reported_runs.sql` | `source` column, `reported_stats` (website pastes, now switched off) |
 | `20261210180000_cloud_and_range.sql` | `cloud_hardware` list; cloud machines never Verified, partly-in-RAM cloud runs count; `min_vram_share`, `cloud` columns |
 | `20261211090000_review_and_cleanup.sql` | `review_queue`, `blocked`, `approve_run` / `hide_run` / `block_device` / `block_network` (owner only); drops `reported_stats`; adds 2× T4 to the cloud list |
+| `20261211160000_advisor_fixes.sql` | Security Advisor: `setup_stats` becomes a security-invoker view over `private.setup_stats_rows()`; review functions get a fixed `search_path`; `source` can only be `cli` |
 
 > Reviewing held runs: see `SECURITY.md`.
 

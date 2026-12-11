@@ -7,7 +7,7 @@ Every real number on Tokencast came from someone running one command. That is th
 | Way | What you do | Time |
 |---|---|---|
 | Measure your machine | `npx tokencast bench` with Ollama (or `--engine llama.cpp`) | 5 minutes |
-| Measure a free Tesla T4 | Copy and run the [Kaggle notebook](kaggle/tokencast-t4.ipynb) | 1 hour, hands-off |
+| Measure a free Tesla T4 | **Copy & Edit** the [Kaggle notebook](https://www.kaggle.com/code/shivashanmugam21/tokencast-bench), then Save & Run All ([how](kaggle/README.md)) | 1 hour, hands-off |
 | Add a machine or a model | Issue form, or a pull request (below) | 15 minutes |
 | Improve the code | Fork, branch, `npm test`, pull request | — |
 

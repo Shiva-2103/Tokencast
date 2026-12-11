@@ -42,16 +42,34 @@ test('Verified needs 3 networks: many device keys from one place are not enough'
   assert.equal(s.verified, true);
 });
 
-test('pasted rows never reach setup_stats, and reported_stats is gone', async () => {
+test('only the CLI can share: paste rows are refused, reported_stats is gone', async () => {
   const db = new PGlite();
   await db.exec('create role anon; create role authenticated; create role service_role;');
   const dir = new URL('../migrations/', import.meta.url);
   for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
-  await db.query(`insert into runs (device_hash, ip_hash, gpu_name, hardware_id, engine, model_id, model_tag, bits, gen_tps, source)
-                  values ('p1', 'a', 'RTX 5060 Laptop', 'l5060', 'ollama', 'l3b', 'llama3.2:3b', 4, 88, 'paste')`);
-  assert.equal((await db.query('select * from setup_stats')).rows.length, 0);
+  await assert.rejects(db.query(`insert into runs (device_hash, ip_hash, gpu_name, hardware_id, engine, model_id, model_tag, bits, gen_tps, source)
+                  values ('p1', 'a', 'RTX 5060 Laptop', 'l5060', 'ollama', 'l3b', 'llama3.2:3b', 4, 88, 'paste')`), /runs_source_check/);
   const rep = await db.query(`select to_regclass('public.reported_stats') as v`);
   assert.equal(rep.rows[0].v, null);
+});
+
+test('Security Advisor fixes: invoker view, pinned search paths, anon still reads the summary only', async () => {
+  const db = new PGlite();
+  await db.exec('create role anon; create role authenticated; create role service_role;');
+  const dir = new URL('../migrations/', import.meta.url);
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
+  const opt = (await db.query(`select reloptions from pg_class where oid = 'public.setup_stats'::regclass`)).rows[0].reloptions;
+  assert.ok(String(opt).includes('security_invoker=true'));
+  const paths = (await db.query(`select proname, proconfig from pg_proc where proname in ('approve_run','hide_run','block_device','block_network','setup_stats_rows')`)).rows;
+  assert.equal(paths.length, 5);
+  for (const p of paths) assert.ok(String(p.proconfig).includes('search_path='), p.proname);
+  await db.query(`insert into runs (device_hash, ip_hash, gpu_name, hardware_id, engine, model_id, model_tag, bits, gen_tps)
+                  values ('d1', 'n1', 'RTX 5060 Laptop', 'l5060', 'ollama', 'l8', 'llama3.1:8b', 4, 51.5)`);
+  await db.exec('grant usage on schema public to anon;');   // Supabase grants this; PGlite doesn't
+  await db.exec('set role anon');
+  assert.equal(Number((await db.query('select median_tps from setup_stats')).rows[0].median_tps), 51.5);
+  await assert.rejects(db.query('select * from runs'), /permission denied/);
+  await db.exec('reset role');
 });
 
 test('review queue: owner-only, approve and block work', async () => {
