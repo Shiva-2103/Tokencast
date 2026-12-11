@@ -19,7 +19,10 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- fonts load without holding up the first paint; js/fonts.js switches them on -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" media="print" id="gfonts">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"></noscript>
+<script src="js/fonts.js" async></script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -30,7 +33,19 @@
 
 <div class="curtain" id="curtain" aria-hidden="true">
   <div class="curtain-in">
-    <img class="curtain-mark" src="assets/logo.svg" alt="" width="88" height="88">
+    <svg class="curtain-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="88" height="88" aria-hidden="true"><defs>
+<linearGradient id="cS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f47c8"/><stop offset="1" stop-color="#7cc0f5"/></linearGradient>
+<linearGradient id="cC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6e6ff"/></linearGradient>
+<linearGradient id="cB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#f2a516"/></linearGradient>
+<linearGradient id="cG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="cK"><rect width="64" height="64" rx="15"/></clipPath></defs>
+<g clip-path="url(#cK)"><rect width="64" height="64" fill="url(#cS)"/>
+<path d="M8.6 25.5h15.2a5.2 5.2 0 0 0 .9-10.3 7.6 7.6 0 0 0-14.6-1.9 6.2 6.2 0 0 0-1.5 12.2z" transform="translate(-0.80 7.98) scale(2.55)" fill="url(#cC)" stroke="#0f2a7a" stroke-width="1.1" stroke-linejoin="round"/>
+<ellipse cx="37" cy="46" rx="3" ry="4.6" fill="#0f2a7a"/><ellipse cx="46.5" cy="46" rx="3" ry="4.6" fill="#0f2a7a"/>
+<circle cx="38" cy="44.2" r="1.05" fill="#fff"/><circle cx="47.5" cy="44.2" r="1.05" fill="#fff"/>
+<rect width="64" height="64" fill="url(#cG)"/></g>
+<path d="M19.6 7.5 9.8 24h7.8l-3 11.5L27.4 18h-7.8l4.4-10.5z" fill="url(#cB)" stroke="#fff5d6" stroke-width="1.1" stroke-linejoin="round"/>
+</svg>
     <div class="curtain-logo">Tokencast</div>
     <div class="curtain-sub">Today's forecast is loading</div>
   </div>
@@ -39,7 +54,7 @@
 <header class="top" id="top">
   <a class="logo" href="#hero" aria-label="Tokencast home"><img src="assets/logo.svg" alt="" width="30" height="30">Tokencast</a>
   <nav class="topnav" aria-label="Sections">
-    <a href="#weather-clear">How it works</a><a href="#compare">Compare</a><a href="#forecast">Forecast</a><a href="#contribute">Add yours</a>
+    <a href="#weather-clear">How it works</a><a href="#compare">Compare</a><a href="#forecast">Forecast</a><a href="#contribute">Add yours</a><a href="community.html">Community</a>
   </nav>
   <a class="btn btn-ink" href="#forecast">Try it</a>
   <div class="progress" aria-hidden="true"><i id="progress"></i></div>
@@ -66,6 +81,7 @@
     <h1>Will it run?<br>How <em>fast?</em></h1>
     <p>Pick a machine and an AI model. See the speed before you buy.</p>
     <div class="hero-cta"><a class="btn btn-ink btn-lg" href="#forecast">Forecast my setup</a><a class="btn btn-glass btn-lg" href="#compare">Compare two</a></div>
+    <p class="herostat" id="heroStat" hidden></p>
   </div>
   <div class="hcard glass folded" id="hHero">
     <button class="hbar" id="hBar" aria-expanded="false" aria-controls="hHero"><span class="wxicon" id="hBarIcon"></span><span class="hbar-t" id="hBarT"></span><b class="mono" id="hBarS"></b><span class="chev" aria-hidden="true">⌃</span></button>
@@ -179,18 +195,12 @@
         <div class="memdots dk" id="fcMem" aria-hidden="true"></div>
         <div class="memrow"><span id="fcNeed"></span><span id="fcHave"></span></div>
         <div class="kv" id="fcKv"></div>
-        <button class="btn btn-ink share" id="shareBtn" aria-haspopup="true" aria-expanded="false" aria-controls="shareMenu">Share this forecast</button>
-        <div class="share-menu" id="shareMenu" hidden>
-          <a id="shX" target="_blank" rel="noopener">Post on X</a>
-          <a id="shWa" target="_blank" rel="noopener">WhatsApp</a>
-          <a id="shLi" target="_blank" rel="noopener">LinkedIn</a>
-          <button type="button" id="shCopy">Copy link</button>
-        </div>
-        <div class="toast" id="toast" role="status"></div>
+        <button class="btn btn-ink share" id="shareBtn" aria-haspopup="dialog">Share this forecast</button>
       </div>
 
       <div class="fc-list card">
         <div class="lbl" style="margin-top:0">Everything this machine can run</div>
+        <input type="search" class="mdsearch" id="mdSearch" placeholder="Find a model: qwen, 14b, coding" aria-label="Find a model" autocomplete="off" hidden>
         <ol class="runlist clip" id="runList"></ol>
         <button type="button" class="runmore" id="runMore" aria-expanded="false">Show all models</button>
       </div>
@@ -238,16 +248,35 @@
         <p><span class="mono">token</span> + <em>forecast</em>. How fast your next machine writes, before you buy it.</p>
       </div>
       <nav class="foot-links" aria-label="Footer">
-        <a href="#forecast">Forecast</a><a href="#compare">Compare</a><a href="#contribute">Add yours</a><a href="about.html">About &amp; data</a><a href="https://github.com/Shiva-2103/tokencast" rel="noopener">GitHub</a>
+        <a href="#forecast">Forecast</a><a href="#compare">Compare</a><a href="#contribute">Add yours</a><a href="community.html">Community</a><a href="about.html">About &amp; data</a><a href="https://github.com/Shiva-2103/Tokencast" rel="noopener">GitHub</a>
       </nav>
     </div>
-    <p class="foot-line">v0.6.1 · open source (MIT) · open data (CC BY 4.0) · not affiliated with NVIDIA or any model maker</p>
+    <p class="foot-line"><span id="footVisits"></span>v0.7.0 · open source (MIT) · open data (CC BY 4.0) · not affiliated with NVIDIA or any model maker</p>
   </div>
 </footer>
+
+<dialog class="shsheet" id="shSheet" aria-labelledby="shTitle">
+  <div class="sh-head"><h3 id="shTitle">Share this forecast</h3><button type="button" class="sh-x" id="shClose" aria-label="Close">&times;</button></div>
+  <img class="sh-img" id="shImg" alt="" width="1200" height="630">
+  <div class="sh-under">
+    <p class="sh-hint" id="shHint"></p>
+    <div class="sh-tools">
+      <button type="button" class="sh-ico" id="shFile" aria-label="Share image to any app" title="Share image to any app" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg></button>
+      <button type="button" class="sh-ico" id="shCopyImg" aria-label="Copy image" title="Copy image" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+      <a class="sh-ico" id="shDl" aria-label="Download image" title="Download image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg></a>
+    </div>
+  </div>
+  <div class="sh-btns">
+    <a class="sh-net" id="shX" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>Post on X</a>
+    <a class="sh-net" id="shLi" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3V9.5zm6.5 0h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4V9.5z"/></svg>LinkedIn</a>
+  </div>
+  <p class="sh-toast" id="shToast" role="status"></p>
+</dialog>
 
 <script src="vendor/three.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/live.js"></script>
+<script src="js/share.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/app.js"></script>
 <script src="js/contribute.js"></script>

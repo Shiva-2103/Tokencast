@@ -142,6 +142,30 @@ flowchart LR
 
 > The website and CLI only hold the Supabase **publishable** key, which can read the summaries and nothing else. See `SECURITY.md`.
 
+### Share pictures
+
+`site/js/share.js` draws a 1200×630 PNG in the browser: the night forecast card, or the blue "I measured this" card. No server is involved.
+
+| Where | What happens |
+|---|---|
+| Phone | "Share this forecast" opens the phone's share sheet with the picture attached (Web Share API with files). |
+| Computer | A sheet shows the picture with Copy image, Download image, Post on X, LinkedIn, WhatsApp and Copy link. X and LinkedIn links can't carry a picture, so the image is copied or downloaded and added to the post. |
+| After `bench --share` | The CLI prints `https://tokencast.fyi/?hw=…&md=…&q=…&me=<tok/s>&fc=<forecast>#mine`. The page opens the owner's card, then puts the plain forecast link in the address bar. |
+
+> The `me` number in the link is what the owner's CLI measured; the card says "I measured this", and it never changes the site's data.
+
+### Visitor count
+
+`site/functions/api/visits.js` asks Cloudflare Web Analytics for visits in the last 30 days and caches the answer for an hour. The site shows it once there are 10 or more visits (`MIN_VISITS` in `app.js`). It needs three settings in the Pages project (Settings → Variables and secrets):
+
+| Name | Type | Value |
+|---|---|---|
+| `CF_API_TOKEN` | Secret | API token with only **Account → Account Analytics → Read** |
+| `CF_ACCOUNT_ID` | Text | Your account ID (Workers & Pages overview, right side) |
+| `CF_SITE_TAG` | Text | Web Analytics → tokencast.fyi; the `siteTag` value in the page address |
+
+Without them the count stays hidden.
+
 ### Which machines the site shows
 
 `hardware.json` knows every supported GPU, so the CLI and server can match any run. Machines with `"listed": true` (about ten popular buyer choices in India) always show on the site; the others appear automatically once someone shares a run from one.

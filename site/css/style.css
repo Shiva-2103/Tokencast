@@ -624,10 +624,6 @@ td small{display:block;color:#5a6890;font-size:12px}
 
 /* ---------- share menu ---------- */
 .fc-result{position:relative}
-.share-menu{position:absolute;left:18px;right:18px;bottom:76px;z-index:5;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:18px;background:#0d140e;border:1px solid var(--nline);box-shadow:0 18px 40px rgba(0,0,0,.45)}
-.share-menu[hidden]{display:none}
-.share-menu a,.share-menu button{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:#18241a;color:var(--ntext);font:500 14px "Inter Tight",sans-serif;text-decoration:none;border:0;cursor:pointer}
-.share-menu a:hover,.share-menu button:hover,.share-menu a:focus-visible,.share-menu button:focus-visible{background:var(--ntext);color:var(--night)}
 
 /* ---------- forecast card: neater title and number ---------- */
 .fc-wx{font:italic 400 32px/1.02 "Instrument Serif",serif;letter-spacing:-.005em}
@@ -647,7 +643,6 @@ td small{display:block;color:#5a6890;font-size:12px}
   .memrow{font-size:12px}
   .kv{font-size:13px;gap:6px 10px;margin-top:10px}
   .share{margin-top:12px}
-  .share-menu{left:12px;right:12px;bottom:68px}
   .addm{padding:16px;gap:14px}
   .addm h3{font-size:26px}
 }
@@ -704,9 +699,55 @@ td small{display:block;color:#5a6890;font-size:12px}
 @media(max-width:759px){
   .runlist.clip li:nth-child(n+6){display:none}
   .runmore{display:block}
+  .runmore[aria-expanded="true"]{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2;background:rgba(12,17,13,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:var(--mari)}
 }
+.fc-list{scroll-margin-top:128px}
 :focus-visible{outline:2px solid var(--mari);outline-offset:2px}
 select:focus-visible,button:focus-visible{outline:2px solid var(--mari);outline-offset:2px}
 
 .addm-kaggle{margin:0;font-size:13.5px;color:var(--nmute)}
 .addm-kaggle a{color:var(--mari2)}
+
+/* share sheet: the picture of the card, then ways to send it */
+.shsheet{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px;border:1px solid var(--nline);border-radius:22px;background:#0d140e;color:var(--ntext);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.shsheet::backdrop{background:rgba(4,6,5,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sh-head h3{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.sh-x{width:40px;height:40px;border-radius:50%;border:1px solid var(--nline);background:transparent;color:var(--ntext);font-size:24px;line-height:1;cursor:pointer}
+.sh-img{display:block;width:100%;height:auto;aspect-ratio:1200/630;border-radius:14px;border:1px solid var(--nline);background:#07090b}
+.sh-hint{font-size:13.5px;color:var(--nmute);margin:10px 0 12px}
+.sh-btns{display:flex;flex-wrap:wrap;gap:8px}
+.sh-btns a,.sh-btns button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:12px;background:#18241a;color:var(--ntext);font:500 15px "Inter Tight",sans-serif;text-decoration:none;border:1px solid var(--nline);cursor:pointer}
+.sh-btns .sh-net{flex:1 1 128px;padding:0 14px;background:var(--ntext);color:var(--night);border-color:var(--ntext);font-weight:600}
+.sh-btns .sh-net svg{width:18px;height:18px;flex:none}
+.sh-btns [hidden]{display:none}
+.sh-btns .sh-net:hover,.sh-btns .sh-net:focus-visible{background:var(--mari);border-color:var(--mari);color:#1b1200}
+.sh-toast{font-size:13px;color:var(--mari2);min-height:18px;margin:8px 0 0;text-align:center}
+@media(max-width:600px){.shsheet{margin:auto auto 12px;border-radius:22px}}
+
+/* live data line and model search */
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:6px;vertical-align:1px;box-shadow:0 0 0 0 rgba(63,176,109,.6);animation:livepulse 2.4s infinite}
+@keyframes livepulse{70%{box-shadow:0 0 0 7px rgba(63,176,109,0)}100%{box-shadow:0 0 0 0 rgba(63,176,109,0)}}
+@media (prefers-reduced-motion:reduce){.livedot{animation:none}}
+.mdsearch{width:100%;min-height:44px;margin:0 0 10px;padding:0 14px;border-radius:12px;border:1px solid var(--nline);background:#101810;color:var(--ntext);font:15px "Inter Tight",sans-serif}
+.mdsearch::placeholder{color:var(--nmute)}
+.runlist .nomatch{justify-content:center;color:var(--nmute)}
+.runlist li[hidden],.runmore[hidden],.mdsearch[hidden]{display:none}
+.runlist li.nomatch{display:block;text-align:center;cursor:default}
+
+/* contrast (Lighthouse): no faded text on the dark cards */
+#liveNote{opacity:1}
+.fc-controls .hint{opacity:1;color:var(--nmute)}
+.runlist li.on small{color:#c9d4c5}
+
+/* visitor count (from Cloudflare Web Analytics, via /api/visits) */
+.herostat{display:inline-block;margin:16px auto 0;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.85);color:var(--ink);font-size:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.herostat[hidden]{display:none}
+.herostat b{font-weight:600}
+.sh-under{display:flex;align-items:center;gap:12px;margin:10px 0 12px}
+.sh-under .sh-hint{flex:1;margin:0}
+.sh-tools{display:flex;gap:6px;flex:none}
+.sh-ico{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:12px;background:#18241a;color:var(--ntext);border:1px solid rgba(232,239,230,.22);cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sh-ico[hidden]{display:none}
+.sh-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sh-ico:hover,.sh-ico:focus-visible{background:var(--mari);color:#1b1200;border-color:var(--mari)}

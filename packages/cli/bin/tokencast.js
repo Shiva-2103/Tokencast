@@ -15,6 +15,7 @@ const HW = json('hardware.json').hardware;
 const MODELS = json('models.json').models;
 const CAL = json('calibration.json');
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+const SITE = 'https://tokencast.fyi';
 
 // ---------- arguments ----------
 const argv = process.argv.slice(2);
@@ -232,6 +233,11 @@ async function bench() {
       r.shared = s.ok;
       if (s.ok) {
         out(c.green(`  shared ${r.modelTag}`) + (s.stats ? c.dim(` · ${s.stats.devices} machine(s) measured this setup, median ${fmt(s.stats.median_tps)} tok/s`) : ''));
+        if (!s.held && r.hardwareId && r.modelId && [4, 8, 16].includes(r.bits)) {
+          // a picture card of this run, ready to post: "My RTX 5060 Laptop ran Llama 3.1 8B at 51.5 tok/s"
+          const q = new URLSearchParams({ hw: r.hardwareId, md: r.modelId, q: r.bits, me: r.genTps, ...(r.estimateTps ? { fc: r.estimateTps } : {}) });
+          out(`  ${c.dim('Post your card:')} ${SITE}/?${q}#mine`);
+        }
         if (s.held) out(c.gold('  It\'s far from the forecast, so it\'s held for a quick look before it shows on the site.'));
         else if (m.hardware?.category === 'cloud') out(c.dim('  Cloud GPUs stay at Measured: every session is a new machine, so one person could look like three.'));
         else if (s.stats && !s.stats.verified) { const left = Math.max(1, 3 - (s.stats.devices || 0)); out(c.dim(`  ${left} more machine${left === 1 ? '' : 's'} on other networks will make it Verified. Ask a friend with the same GPU!`)); }

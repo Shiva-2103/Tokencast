@@ -1,6 +1,6 @@
 {
   "name": "tokencast",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "How fast will AI models run on your GPU? Forecast every model in seconds, measure with Ollama, and share to tokencast.",
   "homepage": "https://github.com/Shiva-2103/Tokencast#readme",
   "repository": {

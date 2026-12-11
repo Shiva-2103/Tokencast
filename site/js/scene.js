@@ -332,7 +332,6 @@
   function frame() {
     requestAnimationFrame(frame);
     if (document.hidden) return;
-    resize();
     const dt = Math.min(clock.getDelta(), .05); t += reduce ? dt * .25 : dt;
     const p = S.pal; if (!p) return;
 

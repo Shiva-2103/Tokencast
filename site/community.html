@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tokencast Community · machines measured by owners</title>
+<meta name="description" content="Every real number on Tokencast was measured by an owner on their own machine. See which machines still need a first run, which are close to Verified, and add yours in five minutes.">
+<meta property="og:title" content="Tokencast Community · machines measured by owners">
+<meta property="og:description" content="Which machines still need a first run, which are close to Verified, and how to add yours.">
+<meta property="og:image" content="https://tokencast.fyi/assets/og.png">
+<meta property="og:url" content="https://tokencast.fyi/community.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tokencast.fyi/community.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm: the blue "community" side of Tokencast (same blue as the contributor card)
+   IDEA a survey office's notice board: wanted posters, a tally of readings, the latest entries
+   PICTURE the tally: one dot per real run, grouped by machine type
+   COLOUR survey cobalt ground, cream ink, marigold for "do this", pale cream cards lower down
+   TYPE Instrument Serif italic accents + Inter Tight text + JetBrains Mono numbers
+   LAYOUT laptop: title and totals left, the dot tally right; phone: title, tally, totals, then boards */
+:root{--cob:#1c3fa6;--cobD:#10286f;--cobL:#2a52c4;--cream:#f2e7c9;--paper:#fbf6e8;--ink:#0f1c45;--ink2:#3c4a70;--line:#e3d9bd;--mari:#f2a516;--mari2:#f7c65e;--good:#2f8f57;--gut:max(5vw,16px,env(safe-area-inset-left,0px))}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--cob);text-underline-offset:3px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 var(--gut)}
+em{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,monospace}
+/* header */
+header.top{position:sticky;top:0;z-index:5;background:rgba(16,40,111,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(242,231,201,.14);padding-top:env(safe-area-inset-top,0px)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
+.logo{display:inline-flex;align-items:center;gap:9px;font:italic 400 24px/1 "Instrument Serif",serif;color:var(--cream);text-decoration:none}
+.logo img{width:32px;height:32px}
+.nav{display:flex;gap:8px;align-items:center}
+.nav a{font-size:14px;color:var(--cream);text-decoration:none;border:1px solid rgba(242,231,201,.3);border-radius:99px;padding:8px 14px;white-space:nowrap}
+.nav a.go{background:var(--cream);color:var(--cobD);border-color:var(--cream);font-weight:600}
+@media(max-width:520px){.nav a.hide-s{display:none}}
+/* hero band */
+.band{background:linear-gradient(160deg,var(--cob),var(--cobD));color:var(--cream);padding:44px 0 52px;position:relative;overflow:hidden}
+.band::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(242,231,201,.08) 1.6px,transparent 1.7px);background-size:26px 26px;pointer-events:none}
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:1fr;gap:26px}}
+.kick{display:inline-block;font:500 12px/1 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;background:var(--cream);color:var(--cob);padding:7px 11px;border-radius:99px}
+h1{font:500 clamp(40px,6vw,58px)/1.03 "Inter Tight",sans-serif;letter-spacing:-.03em;margin:16px 0 14px}
+.lede{font-size:18px;color:rgba(242,231,201,.88);max-width:46ch;margin:0}
+.totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:26px}
+@media(max-width:520px){.totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tot{background:rgba(242,231,201,.1);border:1px solid rgba(242,231,201,.2);border-radius:16px;padding:12px 14px}
+.tot b{display:block;font:500 32px/1.05 "JetBrains Mono",monospace;color:var(--cream)}
+.tot span{font-size:13.5px;color:rgba(242,231,201,.82)}
+.tot.hot b{color:var(--mari2)}
+/* the tally */
+.tally{background:rgba(7,18,58,.35);border:1px solid rgba(242,231,201,.18);border-radius:22px;padding:20px}
+.tally h2{font:500 15px/1.3 "Inter Tight",sans-serif;margin:0 0 4px;color:var(--cream)}
+.tally p{margin:0 0 14px;font-size:13.5px;color:rgba(242,231,201,.75)}
+.dots{display:flex;flex-wrap:wrap;gap:8px;min-height:90px;align-content:flex-start}
+.dots i{width:var(--d,14px);height:var(--d,14px);border-radius:50%;background:var(--cream);display:block}
+.dots i.cloud{background:#9fc0ff}
+.dots i.desktop{background:var(--mari2)}
+.dots i.workstation{background:#ff9f8a}
+.dots i.ghost{background:transparent;border:1.5px dashed rgba(242,231,201,.45)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:13px;color:rgba(242,231,201,.85)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+/* boards */
+main section{padding:54px 0 8px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin-bottom:18px}
+h2.big{font:500 clamp(28px,4vw,38px)/1.08 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:0}
+.sec-head p{margin:0;color:var(--ink2);max-width:56ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.want .tag{font:500 11px/1 "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:#9a5a00;background:#fdecc8;padding:5px 8px;border-radius:99px}
+.want h3{font:600 19px/1.2 "Inter Tight",sans-serif;margin:12px 0 2px}
+.want .spec{font-size:14px;color:var(--ink2)}
+.want .fc{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--ink2)}
+.want .first{display:inline-block;margin-top:10px;font-size:14px;font-weight:600}
+.want .fc b{font:500 15px "JetBrains Mono",monospace;color:var(--ink)}
+.near .row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.near h3{font:600 17px/1.25 "Inter Tight",sans-serif;margin:0}
+.near .tps{font:500 16px "JetBrains Mono",monospace;white-space:nowrap}
+.near .sub{font-size:13.5px;color:var(--ink2);margin:2px 0 12px}
+.meter{display:flex;gap:6px;align-items:center;font-size:13.5px;color:var(--ink2)}
+.meter i{width:26px;height:10px;border-radius:99px;background:#e9e1c9}
+.meter i.on{background:var(--cob)}
+.meter span{margin-left:6px}
+.empty{background:transparent;border:1.5px dashed var(--line);color:var(--ink2);text-align:center;padding:26px}
+.near-grid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.more{display:none}
+@media(max-width:600px){
+  .grid.clip>.card:nth-child(n+5){display:none}
+  .more:not([hidden]){display:block;width:100%;min-height:46px;margin-top:12px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--cob);font:600 15px "Inter Tight",sans-serif;cursor:pointer}
+  .cmd code{font-size:12.5px}
+}
+/* latest */
+.feed{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.feed li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:13px 18px;border-top:1px solid var(--line)}
+.feed li:first-child{border-top:0}
+.feed .what{font-weight:600}
+.feed .what small{font-weight:400;color:var(--ink2)}
+.feed .tps{font:500 16px "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+.feed .meta{grid-column:1/-1;font-size:13px;color:var(--ink2)}
+.badge{display:inline-block;font:500 10.5px/1 "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:99px;background:#e6ecfb;color:var(--cob);margin-left:6px;vertical-align:2px}
+.badge.ver{background:var(--mari);color:#111}
+/* add yours */
+.join{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:start;background:linear-gradient(160deg,var(--cob),var(--cobD));color:var(--cream);border-radius:26px;padding:30px}
+@media(max-width:860px){.join{grid-template-columns:1fr;padding:22px}}
+.join h2{color:var(--cream)}
+.steps{list-style:none;counter-reset:s;margin:18px 0 0;padding:0;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--cream);color:var(--cob);font-weight:600}
+.steps b{display:block}
+.steps a{color:var(--mari2)}
+.cmd{display:flex;align-items:center;gap:8px;margin-top:6px;background:rgba(7,18,58,.45);border:1px solid rgba(242,231,201,.2);border-radius:12px;padding:6px 6px 6px 12px}
+.cmd code{flex:1;font-size:14px;color:var(--mari2);overflow-x:auto;white-space:nowrap}
+.cmd button{flex:none;font:500 13px "Inter Tight",sans-serif;border:0;border-radius:9px;padding:8px 12px;background:var(--cream);color:var(--cobD);cursor:pointer;min-height:36px}
+.join .note{font-size:14px;color:rgba(242,231,201,.82);margin:16px 0 0}
+.reward{background:rgba(7,18,58,.35);border:1px solid rgba(242,231,201,.18);border-radius:18px;padding:16px}
+.reward b{display:block;margin-bottom:4px}
+.reward p{margin:0 0 12px;font-size:14px;color:rgba(242,231,201,.82)}
+.reward img{display:block;width:100%;height:auto;aspect-ratio:1200/630;border-radius:12px;background:var(--cobD)}
+.privacy{font-size:14px;color:var(--ink2);margin:26px 0 0}
+footer{margin-top:56px;padding:30px 0 calc(env(safe-area-inset-bottom,0px) + 36px);border-top:1px solid var(--line);font-size:13.5px;color:var(--ink2)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+footer a{color:var(--ink2)}
+.live-off{font-size:14px;color:rgba(242,231,201,.8);margin:14px 0 0}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="./"><img src="assets/logo.svg" alt="" width="32" height="32">Tokencast</a>
+  <nav class="nav" aria-label="Pages"><a class="hide-s" href="about.html">About</a><a class="go" href="./#forecast">Open the forecast</a></nav>
+</div></header>
+
+<div class="band">
+  <div class="wrap hero">
+    <div>
+      <span class="kick">Community</span>
+      <h1>Real numbers, <em>measured by owners.</em></h1>
+      <p class="lede">Every measured speed on Tokencast came from someone running a model on their own machine. No names, no accounts: just machines, models and speeds.</p>
+      <div class="totals" id="totals">
+        <div class="tot hot"><b id="tRuns">–</b><span>real runs</span></div>
+        <div class="tot"><b id="tSetups">–</b><span>setups measured</span></div>
+        <div class="tot"><b id="tMachines">–</b><span>machine types</span></div>
+        <div class="tot"><b id="tVer">–</b><span>Verified</span></div>
+      </div>
+      <p class="live-off" id="liveOff" hidden>Live numbers didn't load. Try again in a minute.</p>
+    </div>
+    <div class="tally">
+      <h2>One dot per real run</h2>
+      <p id="tallyNote">Loading the runs…</p>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <div class="legend"><span style="--c:#f2e7c9">Laptop</span><span style="--c:#f7c65e">Desktop card</span><span style="--c:#9fc0ff">Free cloud</span><span style="--c:#ff9f8a">Workstation</span></div>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <section id="wanted">
+    <div class="sec-head"><h2 class="big">Wanted: <em>a first run</em></h2><p>Popular machines in India with no owner runs yet. The first run sets the number every buyer sees.</p></div>
+    <div class="grid" id="wantGrid"></div>
+    <button type="button" class="more" id="wantMore" hidden></button>
+  </section>
+
+  <section id="near">
+    <div class="sec-head"><h2 class="big">Almost <em>Verified</em></h2><p>A setup turns Verified when 3 machines on 3 networks agree within 15%. Free cloud GPUs stay at Measured.</p></div>
+    <div class="grid near-grid" id="nearGrid"></div>
+  </section>
+
+  <section id="latest">
+    <div class="sec-head"><h2 class="big">Latest <em>runs</em></h2><p>Newest measured setups first.</p></div>
+    <ol class="feed" id="feed"></ol>
+  </section>
+
+  <section id="join">
+    <div class="join">
+      <div>
+        <h2 class="big">Add <em>your machine</em></h2>
+        <ol class="steps">
+          <li><div><b>Install the basics</b><a href="https://nodejs.org" rel="noopener">Node.js</a> 18 or newer and <a href="https://ollama.com/download" rel="noopener">Ollama</a>, on a machine with an NVIDIA GPU.</div></li>
+          <li><div><b>Pull a model</b><div class="cmd"><code>ollama pull llama3.1:8b</code><button type="button" data-copy="ollama pull llama3.1:8b">Copy</button></div></div></li>
+          <li><div><b>Run the bench and share</b><div class="cmd"><code>npx tokencast bench</code><button type="button" data-copy="npx tokencast bench">Copy</button></div></div></li>
+        </ol>
+        <p class="note">No GPU? Measure a free Tesla T4 with the <a href="https://www.kaggle.com/code/shivashanmugam21/tokencast-bench" rel="noopener" style="color:var(--mari2)">Kaggle notebook</a>: Copy &amp; Edit, then Save &amp; Run All. It uses your own free GPU hours.</p>
+      </div>
+      <div class="reward">
+        <b>You get a card to post</b>
+        <p>After sharing, the CLI prints a link to your own card, ready for X or LinkedIn.</p>
+        <img id="sample" alt="Example card: My RTX 5060 Laptop ran Llama 3.1 8B at 51.5 tokens per second" width="1200" height="630">
+      </div>
+    </div>
+    <p class="privacy">Sharing is opt-in and sends only the GPU, driver, engine version, model and speeds. Never prompts, answers, files or your IP address. <a href="about.html">How a number is born</a></p>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <span>Open data under CC BY 4.0 · open source (MIT)</span>
+  <span><a href="./">Forecast</a> · <a href="about.html">About</a> · <a href="https://github.com/Shiva-2103/Tokencast" rel="noopener">GitHub</a></span>
+</div></footer>
+
+<script src="js/data.js"></script>
+<script src="js/live.js"></script>
+<script src="js/share.js"></script>
+<script src="js/community.js"></script>
+</body>
+</html>

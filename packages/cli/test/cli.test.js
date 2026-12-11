@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,6 +83,19 @@ test('bench measures with Ollama, takes the median, saves locally, does not shar
   assert.equal(saved[0].shared, false);
   assert.equal(calls.filter(u => u === '/api/generate').length, 4); // 1 warm-up + 3 timed
   assert.equal(calls.filter(u => u === '/api/generate:unload').length, 1); // freed before the next model
+});
+
+test('after sharing, prints a link to a picture card of the run', { skip: process.platform === 'win32' && 'uses a shell-script nvidia-smi; runs on Linux CI' }, async () => {
+  // a pretend nvidia-smi that reports an RTX 5060 Laptop GPU, so the run matches known hardware
+  const bin2 = mkdtempSync(join(tmpdir(), 'tc-bin-'));
+  writeFileSync(join(bin2, 'nvidia-smi'), '#!/bin/sh\necho "NVIDIA GeForce RTX 5060 Laptop GPU, 8151, 581.57"\n', { mode: 0o755 });
+  const ol = await fakeOllama([]);
+  const api = await serve(() => ({ ok: true, id: 'x', stats: { devices: 1, median_tps: 42.3 } }));
+  const home = mkdtempSync(join(tmpdir(), 'tc-'));
+  const r = await run(['bench', '--share'], { PATH: `${bin2}:${process.env.PATH}`, OLLAMA_HOST: `127.0.0.1:${ol.address().port}`, TOKENCAST_HOME: home, TOKENCAST_API_URL: `http://127.0.0.1:${api.address().port}` });
+  ol.close(); api.close();
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /Post your card: https:\/\/tokencast\.fyi\/\?hw=l5060&md=l8&q=4&me=42\.3&fc=[\d.]+#mine/);
 });
 
 test('--share uploads only numbers and hardware, never the prompt', async () => {

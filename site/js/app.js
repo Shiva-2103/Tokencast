@@ -8,6 +8,11 @@
   const smooth = x => x * x * (3 - 2 * x);
   const gb = n => n >= 100 ? Math.round(n) + ' GB' : n.toFixed(n < 10 ? 1 : 0) + ' GB';
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  // "just now", "5 minutes ago", "2 hours ago", "3 days ago", then a date
+  const ago = t => { const s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 90) return 'just now'; if (s < 3600) return plural(Math.round(s / 60), 'minute') + ' ago';
+    if (s < 86400) return plural(Math.round(s / 3600), 'hour') + ' ago'; if (s < 86400 * 30) return plural(Math.round(s / 86400), 'day') + ' ago';
+    return 'on ' + new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
   // A machine is "measured" once any owner run for it is live. Listed machines show always;
   // the rest appear the day someone shares a run from one.
   const measuredHw = id => !!(TC.live && TC.live.rows && TC.live.rows.some(x => x.hardware_id === id));
@@ -124,6 +129,9 @@
 
   /* ---------- exploded-view labels with leader lines ---------- */
   const labs = $$('.lab'), leaders = $('#leaders');
+  // the reading panels and cards of every section: labels must never sit on top of them
+  const blockers = $$('main section > .panel, main section > .card, main section > div > .card, main section > div > .panel, main .duel-wrap, main .fc-grid > *');
+  const hits = (a, b) => a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.hgt > b.top;
   if (W) W.onLabels = (pos, exW, exG) => {
     const wide = innerWidth >= 900, small = innerWidth < 600, off = wide ? 130 : 46, sc = wide ? 1 : .6;
     let svg = ''; const placed = [];
@@ -144,7 +152,10 @@
       for (let n = 1; n < g.length; n++) g[n].y = Math.max(g[n].y, g[n - 1].y + g[n - 1].hgt + 8);
       const over = g.length ? g[g.length - 1].y + g[g.length - 1].hgt - maxY : 0;
       if (over > 0) g.forEach(o => o.y = Math.max(72, o.y - over)); });
+    // fast scrolling brings the next panel up under the labels: hide any label that would cover one
+    const rects = placed.length ? blockers.map(b => b.getBoundingClientRect()).filter(r => r.bottom > 0 && r.top < innerHeight && r.width > 0) : [];
     placed.forEach(({ el, p, side, x, y, w, hgt }) => {
+      if (rects.some(r => hits({ x, y, w, hgt }, r))) { el.style.opacity = 0; return; }
       el.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`;
       const ex = side > 0 ? x : x + w, ey = y + hgt / 2;
       svg += `<line x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${ex.toFixed(0)}" y2="${ey.toFixed(0)}"/><circle cx="${p.x.toFixed(0)}" cy="${p.y.toFixed(0)}" r="3.5"/>`;
@@ -266,6 +277,23 @@
     const d = p.checked ? `${Number(p.checked.slice(8))} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(p.checked.slice(5, 7)) - 1]}` : '';
     return `<span>Price in India</span><b>from ${TC.inr(p.low)}<small>typical ${TC.inr(p.typical)} · ${p.listings} listings · ${esc(d)}</small></b>`;
   }
+  // a search box over the model list, once the list is long enough to need one
+  const SEARCH_AT = 20, mdSearch = $('#mdSearch');
+  mdSearch.hidden = TC.MODELS.length < SEARCH_AT;
+  function filterRuns() {
+    const q = mdSearch.hidden ? '' : mdSearch.value.trim().toLowerCase(), list = $('#runList');
+    let shown = 0;
+    $$('#runList li[data-md]').forEach(li => { const mm = TC.model(li.dataset.md);
+      const hit = !q || q.split(/\s+/).every(w => `${mm.name} ${mm.use} ${mm.total}b ${mm.id}`.toLowerCase().includes(w));
+      li.hidden = !hit; if (hit) shown++; });
+    const none = list.querySelector('.nomatch'); if (none) none.remove();
+    if (q && !shown) list.insertAdjacentHTML('beforeend', '<li class="nomatch">No model matches that</li>');
+    if (q) list.classList.remove('clip');                         // searching shows every match
+    else if ($('#runMore').getAttribute('aria-expanded') !== 'true') list.classList.add('clip');
+    $('#runMore').hidden = !!q;
+  }
+  mdSearch.addEventListener('input', filterRuns);
+  let onRendered = null;   // set by the share section: keeps the share picture fresh
   function render() {
     const h = TC.hw(st.hw), m = TC.model(st.md), ctx = TC.CTX[st.ctx], r = TC.estimate(h, m, st.q, ctx);
     const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, st.q) : null;
@@ -303,10 +331,19 @@
     fcStream.reset(r.state === 'storm' ? 0 : best ? best.median_tps : r.tps);
     const rows = TC.MODELS.map(mm => ({ mm, rr: TC.estimate(h, mm, st.q, ctx) })).sort((x, y) => (y.rr.state !== 'storm') - (x.rr.state !== 'storm') || x.mm.total - y.mm.total);
     $('#runList').innerHTML = rows.map(({ mm, rr }) => `<li data-md="${mm.id}" class="${mm.id === st.md ? 'on' : ''}"><span class="wxicon">${ICON[rr.state]}</span><span>${esc(mm.name)}<small>${esc(mm.use)}</small></span>${rr.state === 'storm' ? '<b class="no">won\'t load</b>' : runTps(h, mm, rr)}</li>`).join('');
+    filterRuns();
     try { localStorage.setItem('tc-forecast', JSON.stringify(st)); } catch (e) {}
+    if (onRendered) onRendered();
   }
   // phones: five models first, the rest one tap away
-  $('#runMore').addEventListener('click', () => { const l = $('#runList'), open = l.classList.toggle('clip') === false; $('#runMore').setAttribute('aria-expanded', open); $('#runMore').textContent = open ? 'Show fewer' : `Show all ${TC.MODELS.length} models`; });
+  // the open list keeps its "Show fewer" button pinned to the bottom of the screen; closing it
+  // brings the list's top back into view so nobody has to scroll back up
+  $('#runMore').addEventListener('click', () => {
+    const l = $('#runList'), open = l.classList.toggle('clip') === false;
+    $('#runMore').setAttribute('aria-expanded', open);
+    $('#runMore').textContent = open ? 'Show fewer' : `Show all ${TC.MODELS.length} models`;
+    if (!open) $('.fc-list').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
   $('#runMore').textContent = `Show all ${TC.MODELS.length} models`;
   $('#catSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.cat = b.dataset.cat; fillHw(); if (st.cat === 'workstation' && st.md === 'l8') st.md = 'o120'; render(); });
   $('#qSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.q = +b.dataset.q; render(); });
@@ -334,8 +371,29 @@
   const onLive = () => {
     const l = TC.live; if (!l || l.status !== 'ok') return;
     orderCats(); fillHw(); fillHeroHw(); fillDuel(); render(); renderHero(); renderCompare();
-    if (l.setups) $('#liveNote').innerHTML = `<b>${l.setups}</b> setup${l.setups === 1 ? '' : 's'} measured by owners on <b>${l.machines}</b> machine type${l.machines === 1 ? '' : 's'}; everything else is an estimate. <a href="#contribute">Add yours</a>`;
+    if (l.setups) {
+      // how alive the data is: total runs and how long ago the newest one came in
+      const runs = l.rows.reduce((n, x) => n + (Number(x.runs) || 0), 0);
+      const last = Math.max(0, ...l.rows.map(x => Date.parse(x.last_run_at) || 0));
+      $('#liveNote').innerHTML = `<span class="livedot" aria-hidden="true"></span><b>${plural(runs, 'run')}</b> from owners across <b>${l.setups}</b> setup${l.setups === 1 ? '' : 's'}${last ? ` · newest ${ago(last)}` : ''}. Everything else is an estimate. <a href="#contribute">Add yours</a>`;
+    }
   };
+  // visitor count from Cloudflare Web Analytics (real visits only), shown from 10 visits
+  const MIN_VISITS = 10;
+  let visits = null;
+  const heroStat = () => {
+    const el = $('#heroStat'), l = TC.live, runs = l && l.status === 'ok' ? l.rows.reduce((n, x) => n + (Number(x.runs) || 0), 0) : 0;
+    const parts = [];
+    if (visits) parts.push(`<b>${visits.toLocaleString('en-IN')}</b> visits this month`);
+    if (runs) parts.push(`<b>${runs.toLocaleString('en-IN')}</b> real runs`);
+    el.hidden = !parts.length;
+    el.innerHTML = '<span class="livedot" aria-hidden="true"></span>' + parts.join(' · ');
+  };
+  if (/^https?:$/.test(location.protocol)) fetch('/api/visits').then(r => r.ok ? r.json() : null).then(d => {
+    if (d && d.visits >= MIN_VISITS) { visits = d.visits; $('#footVisits').textContent = `${d.visits.toLocaleString('en-IN')} visits in the last ${d.days} days · `; heroStat(); }
+  }).catch(() => {});
+  document.addEventListener('tc:live', heroStat);
+  if (TC.live) TC.live.ready.then(heroStat);
   // live numbers didn't load: say so, instead of quietly showing only estimates
   const onLiveOff = () => { if (TC.live && TC.live.status === 'off') $('#liveNote').innerHTML = 'Live numbers are offline right now, so every speed here is an estimate from the formula. <a href="#contribute">Add your run</a>'; };
   if (TC.live) TC.live.ready.then(() => { onLive(); onLiveOff(); });
@@ -347,7 +405,6 @@
     new IntersectionObserver(es => es.forEach(e => { resVis = e.isIntersecting; upd(); }), { threshold: .15 }).observe($('#fcResult'));
     bar.addEventListener('click', () => $('#fcResult').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })); }
 
-  const toast = msg => { const t = $('#toast'); t.textContent = msg; clearTimeout(toast.t); toast.t = setTimeout(() => t.textContent = '', 3200); };
   /* ---------- share: the phone's share sheet, or X / WhatsApp / LinkedIn / copy on desktop ---------- */
   // A shared link opens the forecast on the same machine, model, precision and length.
   const shareUrl = () => {
@@ -364,28 +421,84 @@
     const fit = r.state === 'clear' ? 'fits in memory' : 'spills into RAM';
     return `${h.name} runs ${m.name} (${st.q}-bit) at ${speed}, ${fit}. Forecast your machine before you buy:`;
   };
-  const menu = $('#shareMenu'), shareBtn = $('#shareBtn');
-  const closeMenu = () => { menu.hidden = true; shareBtn.setAttribute('aria-expanded', 'false'); };
+  /* The share sheet: a picture of the card, not just a link. Phones send the picture through
+     the share sheet (X, LinkedIn and WhatsApp get an image). On a computer, X and LinkedIn only
+     take links, so the sheet offers Copy image / Download image to add to the post. */
+  const sheet = $('#shSheet'), shareBtn = $('#shareBtn'), phone = () => matchMedia('(pointer: coarse)').matches;
+  const canFiles = f => !!(f && navigator.canShare && (() => { try { return navigator.canShare({ files: [f] }); } catch (e) { return false; } })());
+  const canCopyImg = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+  let card = null;              // { file, url, text, link, name } for what the sheet shows
+  let cardReady = null, cardFor = '';
+  function forecastCard() {
+    const h = TC.hw(st.hw), m = TC.model(st.md), r = TC.estimate(h, m, st.q, TC.CTX[st.ctx]);
+    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, st.q) : null;
+    const p = TC.PRICES && TC.PRICES[h.id];
+    const d = { hw: h.name, model: m.name, bits: st.q, state: r.state, tps: meas ? meas.median_tps : r.tps, need: r.need, usable: r.usable,
+      badge: meas ? (meas.verified ? 'Verified' : 'Measured') : 'Estimate',
+      note: meas ? `median of ${plural(meas.devices, 'machine')}` : r.state === 'cloud' ? 'slowed by spilling into RAM' : `${TC.CTX[st.ctx] / 1024}K conversation`,
+      price: h.cat === 'cloud' ? 'free on Kaggle' : p ? `from ${TC.inr(p.low)} in India` : '' };
+    return { d, name: `tokencast-${h.id}-${m.id}-${st.q}bit.png`, text: shareText(), link: shareUrl(), title: 'Share this forecast' };
+  }
+  // keep a fresh picture of the current forecast ready, so a tap can share it at once
+  function prepCard() {
+    const c = forecastCard(), key = JSON.stringify(c.d);
+    if (key === cardFor && cardReady) return cardReady;
+    cardFor = key;
+    cardReady = TC.card.forecast(c.d).then(b => ({ ...c, blob: b, file: new File([b], c.name, { type: 'image/png' }) })).catch(() => ({ ...c, blob: null, file: null }));
+    return cardReady;
+  }
+  let prepT = 0; onRendered = () => { clearTimeout(prepT); prepT = setTimeout(prepCard, 400); };
+  const shToast = msg => { const t = $('#shToast'); t.textContent = msg; clearTimeout(shToast.t); shToast.t = setTimeout(() => t.textContent = '', 3200); };
+  function openSheet(c) {
+    if (card && card.url) URL.revokeObjectURL(card.url);
+    card = c; card.url = c.blob ? URL.createObjectURL(c.blob) : '';
+    $('#shTitle').textContent = c.title;
+    const img = $('#shImg'); img.hidden = !card.url; if (card.url) { img.src = card.url; img.alt = c.text; }
+    const files = canFiles(c.file);
+    $('#shFile').hidden = !files;
+    $('#shCopyImg').hidden = !canCopyImg || !c.blob;
+    const dl = $('#shDl'); dl.hidden = !c.blob; if (c.blob) { dl.href = card.url; dl.download = c.name; }
+    $('#shHint').textContent = !c.blob ? 'The picture could not be drawn here. You can still post the link.'
+      : files ? 'Share the picture to any app, or post the link on X or LinkedIn.'
+      : canCopyImg ? 'X and LinkedIn posts get the link. For the picture, copy it here and paste it into your post.'
+      : 'X and LinkedIn posts get the link. For the picture, download it here and attach it.';
+    $('#shX').href = 'https://twitter.com/intent/tweet?' + new URLSearchParams({ text: c.text, url: c.link });
+    $('#shLi').href = 'https://www.linkedin.com/sharing/share-offsite/?' + new URLSearchParams({ url: c.link });
+    if (typeof sheet.showModal === 'function') { if (!sheet.open) sheet.showModal(); } else sheet.setAttribute('open', '');
+  }
+  const closeSheet = () => { if (sheet.open) { if (sheet.close) sheet.close(); else sheet.removeAttribute('open'); } };
+  async function shareFile(c) {
+    try { await navigator.share({ files: [c.file], text: `${c.text} ${c.link}` }); return true; }
+    catch (e) { return !!(e && e.name === 'AbortError'); }
+  }
   shareBtn.addEventListener('click', async () => {
-    const text = shareText(), url = shareUrl();
-    const phone = matchMedia('(pointer: coarse)').matches;
-    if (phone && navigator.share) {
-      try { await navigator.share({ title: 'Tokencast', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    const c = await prepCard();
+    // phones: straight to the share sheet with the picture attached
+    if (phone() && canFiles(c.file) && await shareFile(c)) return;
+    openSheet(c);
+  });
+  $('#shFile').addEventListener('click', async () => { if (card && await shareFile(card)) closeSheet(); });
+  $('#shCopyImg').addEventListener('click', async () => {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': card.blob })]); shToast('Image copied. Paste it into your post with Ctrl+V.'); }
+    catch (e) { shToast('Copy failed. Use Download image instead.'); }
+  });
+  $('#shClose').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });   // tap outside the panel
+
+  // An owner's own run, opened from the link the CLI prints after sharing:
+  //   /?hw=l5060&md=l8&q=4&me=51.54&fc=43.8#mine
+  { const qs = new URLSearchParams(location.search), me = +qs.get('me'), fc = +qs.get('fc');
+    const h = TC.hw(qs.get('hw') || ''), m = TC.model(qs.get('md') || ''), q = +qs.get('q');
+    if (h && m && me > 0 && me < 10000 && [4, 8, 16].includes(q)) {
+      const forecastTps = fc > 0 ? fc : TC.estimate(h, m, q, 4096).tps;
+      const text = `I measured ${TC.fmt(me)} tokens/sec running ${m.name} on my ${h.name}. Add your machine to the open data:`;
+      const link = (() => { const u = new URL(location.href.split('#')[0].split('?')[0]); u.search = new URLSearchParams({ hw: h.id, md: m.id, q, ctx: 4096 }).toString(); u.hash = 'forecast'; return u.toString(); })();
+      history.replaceState(null, '', link);   // a reload shows the forecast, not the card again
+      const d = { hw: h.name, model: m.name, bits: q, tps: me, forecast: forecastTps };
+      TC.card.mine(d).then(b => ({ blob: b, file: new File([b], `tokencast-my-${h.id}-${m.id}.png`, { type: 'image/png' }) })).catch(() => ({ blob: null, file: null }))
+        .then(x => { $('#fcResult').scrollIntoView({ block: 'center' }); openSheet({ ...x, name: `tokencast-my-${h.id}-${m.id}.png`, text, link, title: 'Thanks for adding your run' }); });
     }
-    $('#shX').href = 'https://twitter.com/intent/tweet?' + new URLSearchParams({ text, url });
-    $('#shWa').href = 'https://wa.me/?' + new URLSearchParams({ text: `${text} ${url}` });
-    $('#shLi').href = 'https://www.linkedin.com/sharing/share-offsite/?' + new URLSearchParams({ url });
-    const open = menu.hidden; menu.hidden = !open; shareBtn.setAttribute('aria-expanded', String(open));
-    if (open) $('#shX').focus();
-  });
-  $('#shCopy').addEventListener('click', async () => {
-    closeMenu();
-    try { await navigator.clipboard.writeText(`${shareText()} ${shareUrl()}`); toast('Link copied. Paste it anywhere.'); }
-    catch (e) { toast('Copy failed. Take a screenshot of this card instead.'); }
-  });
-  menu.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
-  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('#shareMenu, #shareBtn')) closeMenu(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { closeMenu(); shareBtn.focus(); } });
+  }
 
   /* ---------- compare: token grid (+ watch it write) ---------- */
   const cmp = { a: 'l5060', b: 't4', model: 'l8' };

@@ -25,6 +25,8 @@ npx tokencast bench            # measure the Ollama models you have, then ask be
 | `tokencast history` | Your past runs, saved in `~/.tokencast` |
 | `tokencast config` | Shows settings; `config set api-url off` turns sharing off |
 
+After `bench --share`, the CLI prints a link to a picture card of your run ("My RTX 5060 Laptop ran Llama 3.1 8B at 51.5 tok/s"), ready to post on X or LinkedIn.
+
 Flags: `--gpu <name>` to forecast another card, `--bits 4|8|16`, `--ctx <tokens>`, `--force`, `--share` / `--no-share`, `--json`.
 
 ## Safe on small machines

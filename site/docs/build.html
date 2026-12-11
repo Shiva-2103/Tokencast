@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
 <title>Tokencast Build Notes</title>
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -314,10 +315,14 @@ tokencast bench --share</pre>
 ├── site/
 │   ├── index.html     <span style="color:#7d8b79">the scroll film and tools</span>
 │   ├── about.html     <span style="color:#7d8b79">how a number is born, privacy, rules</span>
+│   ├── community.html <span style="color:#7d8b79">wanted machines, almost Verified, latest runs</span>
 │   ├── js/data.js     <span style="color:#7d8b79">generated from packages/core</span>
 │   ├── js/live.js     <span style="color:#7d8b79">reads /api/stats</span>
+│   ├── js/share.js    <span style="color:#7d8b79">draws the share pictures</span>
+│   ├── 404.html       <span style="color:#7d8b79">page not found</span>
 │   ├── js/app.js · js/scene.js
 │   ├── functions/api/stats.js  <span style="color:#7d8b79">5-minute cache</span>
+│   ├── functions/api/visits.js <span style="color:#7d8b79">visitor count, 1-hour cache</span>
 │   └── docs/build.html <span style="color:#7d8b79">this page</span>
 ├── kaggle/            <span style="color:#7d8b79">Tesla T4 notebook</span>
 ├── scripts/           <span style="color:#7d8b79">build, price sync, Hugging Face sync</span>
