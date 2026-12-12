@@ -43,7 +43,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
     if (!r.ok || (j.errors && j.errors.length)) throw new Error('analytics ' + r.status);
     const g = (j.data.viewer.accounts[0] || {}).rumPageloadEventsAdaptiveGroups || [];
     const row = g[0] || { count: 0, sum: { visits: 0 } };
-    res = reply({ visits: row.sum.visits, pageViews: row.count, days: DAYS }, TTL);
+    // keep a zero only briefly: it usually means the site tag is wrong or data hasn't arrived yet
+    res = reply({ visits: row.sum.visits, pageViews: row.count, days: DAYS }, row.sum.visits ? TTL : 300);
   } catch (e) {
     console.error('visits', e.message);
     return reply({ visits: null }, 300);

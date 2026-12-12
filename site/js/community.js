@@ -70,7 +70,10 @@
         f.appendChild(document.createTextNode('Forecast for ' + md.name + ': '));
         f.appendChild(el('b', null, r.state === 'storm' ? "won't load" : '≈ ' + TC.fmt(r.tps) + ' tok/s'));
         c.appendChild(f);
-        var a = el('a', 'first', 'Own one? Add the first run'); a.href = '#join'; c.appendChild(a);
+        var a = el('a', 'first', h.cat === 'cloud' ? 'Run it free on Kaggle' : 'Own one? Add the first run');
+        a.href = h.cat === 'cloud' ? 'https://www.kaggle.com/code/shivashanmugam21/tokencast-bench' : '#join';
+        if (h.cat === 'cloud') a.rel = 'noopener';
+        c.appendChild(a);
       }
       grid.appendChild(c);
     });

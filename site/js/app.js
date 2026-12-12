@@ -194,7 +194,7 @@
 
   /* ---------- hero mini forecast ---------- */
   const hHw = $('#hHw'), hMd = $('#hMd');
-  const fillHeroHw = () => { const v = hHw.value; hHw.innerHTML = hwGroups(false); if (v) hHw.value = v; };
+  const fillHeroHw = () => { const v = hHw.value; hHw.innerHTML = hwGroups(false, false); if (v) hHw.value = v; };
   fillHeroHw();
   hMd.innerHTML = TC.MODELS.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
   hHw.value = 'l5060'; hMd.value = 'l8';
@@ -234,14 +234,14 @@
   const st = { cat: 'laptop', hw: 'l5060', md: 'l8', q: 4, ctx: 2 };
   try { const saved = JSON.parse(localStorage.getItem('tc-forecast') || 'null'); if (saved && TC.hw(saved.hw) && TC.model(saved.md)) Object.assign(st, saved); } catch (e) {}
   const hwSel = $('#hwSel'), mdSel = $('#mdSel'), ctxSel = $('#ctxSel');
-  mdSel.innerHTML = TC.MODELS.map(m => `<option value="${m.id}">${esc(m.name)} · ${m.total}B</option>`).join('');
+  mdSel.innerHTML = TC.MODELS.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
   function fillHw() {
     const list = shownHw(st.cat), cur = TC.hw(st.hw);
     if (cur && cur.cat === st.cat && !list.includes(cur)) list.push(cur);     // a deep link to an unlisted machine
     const meas = list.filter(h => measuredHw(h.id)), est = list.filter(h => !measuredHw(h.id));
     hwSel.innerHTML = meas.length
-      ? `<optgroup label="Measured by owners">${meas.map(h => hwOpt(h, true)).join('')}</optgroup>` + (est.length ? `<optgroup label="Estimate only">${est.map(h => hwOpt(h, true)).join('')}</optgroup>` : '')
-      : est.map(h => hwOpt(h, true)).join('');
+      ? `<optgroup label="Measured by owners">${meas.map(h => hwOpt(h, true, false)).join('')}</optgroup>` + (est.length ? `<optgroup label="Estimate only">${est.map(h => hwOpt(h, true, false)).join('')}</optgroup>` : '')
+      : est.map(h => hwOpt(h, true, false)).join('');
     if (!list.find(h => h.id === st.hw)) st.hw = list[0].id;
     hwSel.value = st.hw;
   }
@@ -384,7 +384,7 @@
   const heroStat = () => {
     const el = $('#heroStat'), l = TC.live, runs = l && l.status === 'ok' ? l.rows.reduce((n, x) => n + (Number(x.runs) || 0), 0) : 0;
     const parts = [];
-    if (visits) parts.push(`<b>${visits.toLocaleString('en-IN')}</b> visits this month`);
+    if (visits) parts.push(`<b>${visits.toLocaleString('en-IN')}</b> visits in 30 days`);
     if (runs) parts.push(`<b>${runs.toLocaleString('en-IN')}</b> real runs`);
     el.hidden = !parts.length;
     el.innerHTML = '<span class="livedot" aria-hidden="true"></span>' + parts.join(' · ');
@@ -460,7 +460,7 @@
     const dl = $('#shDl'); dl.hidden = !c.blob; if (c.blob) { dl.href = card.url; dl.download = c.name; }
     $('#shHint').textContent = !c.blob ? 'The picture could not be drawn here. You can still post the link.'
       : files ? 'Share the picture to any app, or post the link on X or LinkedIn.'
-      : canCopyImg ? 'X and LinkedIn posts get the link. For the picture, copy it here and paste it into your post.'
+      : canCopyImg ? 'Post on X or LinkedIn copies the picture too: press Ctrl+V in the post to add it.'
       : 'X and LinkedIn posts get the link. For the picture, download it here and attach it.';
     $('#shX').href = 'https://twitter.com/intent/tweet?' + new URLSearchParams({ text: c.text, url: c.link });
     $('#shLi').href = 'https://www.linkedin.com/sharing/share-offsite/?' + new URLSearchParams({ url: c.link });
@@ -482,6 +482,17 @@
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': card.blob })]); shToast('Image copied. Paste it into your post with Ctrl+V.'); }
     catch (e) { shToast('Copy failed. Use Download image instead.'); }
   });
+  // On a computer, X and LinkedIn can't receive a picture from a link, so the picture goes to
+  // the clipboard first and the post opens with the text and link: Ctrl+V adds the picture.
+  ['#shX', '#shLi'].forEach(sel => $(sel).addEventListener('click', async e => {
+    if (phone() || !canCopyImg || !card || !card.blob) return;          // the normal link
+    e.preventDefault();
+    const href = e.currentTarget.href;
+    let copied = false;
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': card.blob })]); copied = true; } catch (err) {}
+    const w = window.open(href, '_blank'); if (w) w.opener = null; else location.href = href;
+    shToast(copied ? 'Picture copied. Press Ctrl+V in the post to add it.' : 'Download the picture with the icon above and attach it to your post.');
+  }));
   $('#shClose').addEventListener('click', closeSheet);
   sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });   // tap outside the panel
 
@@ -493,7 +504,6 @@
       const forecastTps = fc > 0 ? fc : TC.estimate(h, m, q, 4096).tps;
       const text = `I measured ${TC.fmt(me)} tokens/sec running ${m.name} on my ${h.name}. Add your machine to the open data:`;
       const link = (() => { const u = new URL(location.href.split('#')[0].split('?')[0]); u.search = new URLSearchParams({ hw: h.id, md: m.id, q, ctx: 4096 }).toString(); u.hash = 'forecast'; return u.toString(); })();
-      history.replaceState(null, '', link);   // a reload shows the forecast, not the card again
       const d = { hw: h.name, model: m.name, bits: q, tps: me, forecast: forecastTps };
       TC.card.mine(d).then(b => ({ blob: b, file: new File([b], `tokencast-my-${h.id}-${m.id}.png`, { type: 'image/png' }) })).catch(() => ({ blob: null, file: null }))
         .then(x => { $('#fcResult').scrollIntoView({ block: 'center' }); openSheet({ ...x, name: `tokencast-my-${h.id}-${m.id}.png`, text, link, title: 'Thanks for adding your run' }); });
