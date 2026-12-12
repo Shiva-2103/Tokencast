@@ -178,7 +178,7 @@ main{position:relative;z-index:2}
 .forecast,.duelsec{min-height:auto;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 84px);padding-bottom:60px;color:var(--ntext)}
 .fc-wrap,.duel-wrap{max-width:1240px;width:100%;margin:0 auto}
 .fc-head h2,.duel-head h2{font-size:clamp(38px,10vw,64px)}
-.fc-head p,.duel-head p{color:var(--nmute);max-width:56ch}
+.fc-head p,.duel-head p{color:#c9d4c5;max-width:56ch}
 .fc-grid{display:grid;gap:14px;margin-top:20px}
 .card{background:var(--nglass);border:1px solid var(--nline);border-radius:var(--r);padding:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 @media(min-width:760px){.fc-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.fc-list{grid-column:1/-1}}
@@ -578,8 +578,8 @@ td small{display:block;color:#5a6890;font-size:12px}
 #liveNote code{font:500 12px "JetBrains Mono",monospace;background:rgba(255,255,255,.08);padding:2px 6px;border-radius:6px;white-space:nowrap}
 
 /* ---------- shared bits: commands, copy, badges ---------- */
-.cmd{display:flex;align-items:stretch;gap:8px;margin-top:8px;background:#0a100b;border:1px solid #2e4231;border-radius:12px;padding:6px 6px 6px 12px}
-.cmd code{flex:1;min-width:0;font:13px/1.45 "JetBrains Mono",monospace;color:var(--mari2);overflow-x:auto;white-space:nowrap;padding:6px 0}
+.cmd{display:flex;align-items:center;gap:8px;margin-top:8px;background:#0a100b;border:1px solid #2e4231;border-radius:12px;padding:6px 6px 6px 12px}
+.cmd code{flex:1;min-width:0;font:13px/1.45 "JetBrains Mono",monospace;color:var(--mari2);overflow-x:auto;white-space:nowrap;padding:0;scrollbar-width:none}
 .copy{flex:none;font:600 13px "Inter Tight",sans-serif;color:var(--night);background:var(--ntext);border:0;border-radius:9px;padding:0 12px;min-height:36px;cursor:pointer}
 .fc-src .src.rep{border-color:var(--mari2);color:var(--mari2);background:transparent}
 .runlist b.rep::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;border:1.5px solid var(--mari2);margin-right:6px;vertical-align:1px}
@@ -751,3 +751,6 @@ select:focus-visible,button:focus-visible{outline:2px solid var(--mari);outline-
 .sh-ico[hidden]{display:none}
 .sh-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sh-ico:hover,.sh-ico:focus-visible{background:var(--mari);color:#1b1200;border-color:var(--mari)}
+
+/* the two night headings sit on a dark glass plate, so they read on any part of the 3D scene */
+.fc-head,.duel-head{background:rgba(10,14,11,.72);border:1px solid rgba(232,239,230,.1);border-radius:22px;padding:16px 20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}

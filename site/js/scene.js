@@ -39,7 +39,7 @@
   }
 
   const small = Math.min(innerWidth, innerHeight) < 700;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.6 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.35 : 2));   // phones: fewer pixels to fill
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -329,9 +329,13 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 
-  function frame() {
+  // phones draw at most 30 frames a second: the scene moves slowly, and it halves the work
+  let lastDraw = 0;
+  function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden) return;
+    if (small && now - lastDraw < 31) return;
+    lastDraw = now;
     const dt = Math.min(clock.getDelta(), .05); t += reduce ? dt * .25 : dt;
     const p = S.pal; if (!p) return;
 

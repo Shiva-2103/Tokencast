@@ -132,7 +132,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-betw
       <li><b>Far-off runs wait</b><span>A run over 3× faster or under a quarter of the server's own forecast is held for a look before it shows.</span></li>
       <li><b>First runs</b><span>The first run of a machine and model sets the number everyone sees, so it must land within 0.5× to 1.6× of the forecast, or it waits for a look too.</span></li>
       <li><b>Bad actors</b><span>A machine or network caught sharing made-up numbers is blocked, and its runs are hidden.</span></li>
-      <li><b>Partly in RAM</b><span>On laptops and desktops, runs where the model didn't fully fit on the card are kept but not shown: their speed depends on that computer's RAM and CPU.</span></li>
+      <li><b>Partly in RAM</b><span>When a model is too big for the card, part of it runs from the computer's RAM. Those runs are shown as Cloudy, with how much was on the GPU, because their speed also depends on that computer's RAM and CPU. If other runs of the same setup fit on the card, a run that spilled (say, another app was holding video memory) is left out.</span></li>
       <li><b>Free cloud GPUs</b><span>Kaggle and Colab hand out the same machine to everyone, so partly-in-RAM runs count there. They stay at Measured: every session is a new machine, so one person could look like three.</span></li>
       <li><b>Limits</b><span>20 runs a day from one machine, 40 from one network.</span></li>
       <li><b>Which machines show</b><span>About ten popular machines are always listed. Any other GPU appears the day someone shares a run from it.</span></li>

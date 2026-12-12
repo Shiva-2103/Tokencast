@@ -109,7 +109,7 @@ test('cloud GPUs: never Verified, and runs that spilled into RAM still count', a
      values ($1, 'net-' || $1, 'x', $2, 'ollama', $3, 'tag', 4, $4, $5)`, [dev, hw, model, tps, vram]);
   for (const d of ['s1', 's2', 's3', 's4']) await ins(d, 't4', 'l8', 38, 1);       // 4 Kaggle sessions agree
   await ins('s1', 't4', 'g27', 2.5, 0.76); await ins('s2', 't4', 'g27', 2.6, 0.75); // partly in RAM
-  await ins('w1', 'l5060', 'g27', 3, 0.5);                                           // laptop spill: still left out
+  await ins('w1', 'l5060', 'g27', 3, 0.5);                                           // laptop spill, nothing fit: shown
   const rows = (await db.query('select * from setup_stats order by hardware_id, model_id')).rows;
   const l8 = rows.find(r => r.hardware_id === 't4' && r.model_id === 'l8');
   assert.equal(l8.agreeing_devices, 4);
@@ -119,5 +119,27 @@ test('cloud GPUs: never Verified, and runs that spilled into RAM still count', a
   assert.equal(g27.devices, 2);
   assert.equal(Number(g27.min_tps), 2.5); assert.equal(Number(g27.max_tps), 2.6);
   assert.equal(Number(g27.min_vram_share), 0.75);
-  assert.equal(rows.some(r => r.hardware_id === 'l5060'), false);
+  const lap = rows.find(r => r.hardware_id === 'l5060' && r.model_id === 'g27');
+  assert.equal(Number(lap.median_tps), 3);
+  assert.equal(Number(lap.min_vram_share), 0.5);
+  assert.equal(lap.cloud, false);
+});
+
+test('laptop runs that spilled into RAM show when no run of that setup fit on the card', async () => {
+  const db = new PGlite();
+  await db.exec('create role anon; create role authenticated; create role service_role;');
+  const dir = new URL('../migrations/', import.meta.url);
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'));
+  const ins = (dev, model, tps, vram) => db.query(
+    `insert into runs (device_hash, ip_hash, gpu_name, hardware_id, engine, model_id, model_tag, bits, gen_tps, vram_share)
+     values ($1, 'net-' || $1, 'RTX 4050 Laptop', 'l4050', 'ollama', $2, 'tag', 4, $3, $4)`, [dev, model, tps, vram]);
+  await ins('friend', 'l8', 21.27, 0.753); await ins('friend', 'l8', 21.23, 0.753);   // 8B on a 6 GB card: always spills
+  await ins('friend', 'l3b', 77.52, 1);
+  await ins('a', 'l3b', 12, 0.4);                                                     // a spill where others fit: left out
+  const rows = (await db.query("select * from setup_stats where hardware_id = 'l4050' order by model_id")).rows;
+  const l8 = rows.find(r => r.model_id === 'l8'), l3b = rows.find(r => r.model_id === 'l3b');
+  assert.equal(Number(l8.median_tps), 21.25);
+  assert.equal(Number(l8.min_vram_share), 0.753);
+  assert.equal(Number(l3b.median_tps), 77.52);
+  assert.equal(l3b.devices, 1);
 });

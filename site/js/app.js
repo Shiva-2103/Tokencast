@@ -69,10 +69,10 @@
   const scenes = $$('.scene');
   let mids = [];
   const measure = () => { mids = scenes.map(s => { const r = s.getBoundingClientRect(); return r.top + scrollY + Math.min(r.height, innerHeight * 1.2) / 2; }); };
-  addEventListener('resize', measure); addEventListener('load', measure); measure(); setTimeout(measure, 800);
+  addEventListener('resize', measure); addEventListener('load', measure); requestAnimationFrame(measure); setTimeout(measure, 800);
   function targetK() {
     const y = scrollY + innerHeight / 2;
-    if (y <= mids[0]) return 0;
+    if (!mids.length || y <= mids[0]) return 0;
     for (let i = 0; i < mids.length - 1; i++) if (y < mids[i + 1]) return i + (y - mids[i]) / (mids[i + 1] - mids[i]);
     return mids.length - 1;
   }

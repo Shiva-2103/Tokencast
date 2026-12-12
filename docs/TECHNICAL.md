@@ -190,6 +190,7 @@ Without them the count stays hidden.
 | `20261208120000_hardening.sql` | Network hashes; Verified needs 3 networks |
 | `20261209120000_grants.sql` | Rights for the upload function |
 | `20261209130000_reported_runs.sql` | `source` column, `reported_stats` (website pastes, now switched off) |
+| `20261213000000_show_spilled_runs.sql` | Laptop and desktop runs that spilled into RAM show when no run of that setup fit on the card |
 | `20261210180000_cloud_and_range.sql` | `cloud_hardware` list; cloud machines never Verified, partly-in-RAM cloud runs count; `min_vram_share`, `cloud` columns |
 | `20261211090000_review_and_cleanup.sql` | `review_queue`, `blocked`, `approve_run` / `hide_run` / `block_device` / `block_network` (owner only); drops `reported_stats`; adds 2× T4 to the cloud list |
 | `20261211160000_advisor_fixes.sql` | Security Advisor: `setup_stats` becomes a security-invoker view over `private.setup_stats_rows()`; review functions get a fixed `search_path`; `source` can only be `cli` |
