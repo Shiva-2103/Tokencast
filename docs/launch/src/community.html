@@ -1,0 +1,338 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource/inter-tight/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter-tight/500.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter-tight/600.css">
+<link rel="stylesheet" href="node_modules/@fontsource/instrument-serif/400-italic.css">
+<link rel="stylesheet" href="node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/jetbrains-mono/500.css">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#07090b}
+body{font-family:"Inter Tight",sans-serif;color:#e8efe6;position:relative}
+.abs{position:absolute}
+em{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400}
+.mono{font-family:"JetBrains Mono",monospace}
+#night{inset:0;background:radial-gradient(900px 600px at 82% 8%,rgba(45,74,40,.75),transparent 70%),radial-gradient(800px 500px at 10% 100%,rgba(28,48,30,.55),transparent 70%),#07090b}
+#day{inset:0;background:linear-gradient(180deg,#8fc7ef 0%,#bfe0f6 55%,#e4f1fa 100%);opacity:0}
+#cap{left:0;right:0;top:948px;text-align:center;font:500 52px/1.1 "Inter Tight";letter-spacing:-.02em;white-space:nowrap}
+#cap em{font-size:58px;color:#f7c65e;letter-spacing:0}
+/* S1 */
+#q{left:0;right:0;top:120px;text-align:center;font:500 76px/1.2 "JetBrains Mono",monospace;white-space:pre}
+.cur{display:inline-block;width:.55em;height:1em;background:#f2a516;vertical-align:-.12em;margin-left:6px}
+#sheet{left:560px;top:300px;width:800px;padding:34px 44px;border-radius:28px;background:#f4f1e8;color:#1b2130;box-shadow:0 30px 90px rgba(0,0,0,.5)}
+#sheet h3{font:600 40px "Inter Tight";margin-bottom:18px;letter-spacing:-.01em}
+#sheet .r{display:flex;justify-content:space-between;font:400 32px "JetBrains Mono",monospace;padding:10px 0;border-top:1px solid #ddd6c4}
+#sheet .r b{font-weight:500}
+#sheet .r.bad b{color:#d93b2b}
+/* forecast card */
+#fc{left:340px;top:200px;width:1240px;height:640px;border-radius:44px;background:rgba(16,24,17,.9);border:2px solid #233325;box-shadow:0 40px 120px rgba(0,0,0,.55);opacity:0;transform-origin:0 0}
+.wx{left:64px;top:54px;width:140px;height:140px}.wx svg{width:100%;height:100%}
+.ttl{left:224px;top:66px;font:400 78px/1 "Instrument Serif",serif;font-style:italic;white-space:nowrap}
+.sub{left:228px;top:158px;font:400 30px "Inter Tight";color:#a3b39f;white-space:nowrap}
+.mach{right:64px;top:70px;text-align:right;white-space:nowrap}
+.mach b{display:block;font:600 44px "Inter Tight";letter-spacing:-.01em}
+.mach span{display:block;font:400 30px "Inter Tight";color:#a3b39f;margin-top:6px}
+#num{left:58px;top:232px;font:600 210px/1 "Inter Tight";letter-spacing:-.04em;white-space:nowrap}
+#unit{left:560px;top:300px;font:400 40px "Inter Tight";color:#a3b39f;white-space:nowrap}
+#badge{left:560px;top:360px;font:500 24px "JetBrains Mono",monospace;letter-spacing:.12em;padding:10px 18px;border-radius:999px;white-space:nowrap}
+#memL{left:64px;top:560px;font:400 28px "Inter Tight";color:#a3b39f}
+#memR{right:64px;top:560px;font:400 28px "Inter Tight";color:#a3b39f;text-align:right;white-space:nowrap}
+.md{width:24px;height:24px;border-radius:50%;top:500px}
+/* terminal */
+#term{left:760px;top:170px;width:1080px;height:700px;border-radius:24px;background:#0b0f0c;border:2px solid #2e4231;box-shadow:0 40px 120px rgba(0,0,0,.6);opacity:0;overflow:hidden}
+#term .bar{height:54px;background:#141c15;display:flex;align-items:center;gap:12px;padding:0 22px;font:400 22px "Inter Tight";color:#7d8b79}
+#term .bar i{width:16px;height:16px;border-radius:50%;background:#2e4231;display:block}
+#tbody{padding:26px 34px;font:400 27px/1.62 "JetBrains Mono",monospace;white-space:pre;color:#cfd8cd}
+#tbody .g{color:#7d8b79}#tbody .o{color:#f7c65e}#tbody .k{color:#3fb06d}#tbody .p{color:#8fb4d8}#tbody .u{color:#f2a516;text-decoration:underline;text-underline-offset:6px}
+#priv{left:120px;top:300px;width:560px;opacity:0}
+#priv h4{font:500 22px "JetBrains Mono",monospace;letter-spacing:.14em;margin:0 0 16px}
+#priv .chips{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:46px}
+#priv .chip{font:500 32px "Inter Tight";padding:12px 24px;border-radius:999px;background:#18241a;border:1px solid #2e4231}
+#priv .chip.no{background:transparent;border-color:#6b2b26;color:#ff9a8f;text-decoration:line-through}
+/* blue card */
+#mine{left:1000px;top:230px;width:840px;height:441px;border-radius:26px;background:linear-gradient(150deg,#1c3fa6,#10286f);color:#f2e7c9;opacity:0;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.55)}
+#mine::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(242,231,201,.08) 1.6px,transparent 1.7px);background-size:25px 25px}
+#mine .h{left:50px;top:40px;display:flex;align-items:center;gap:14px;font:600 26px "Inter Tight"}
+#mine .h img{width:40px;height:40px}
+#mine .pill{right:50px;top:42px;background:#f2e7c9;color:#1c3fa6;font:600 18px "Inter Tight";padding:8px 16px;border-radius:999px}
+#mine .who{left:50px;top:112px;font:500 28px "Inter Tight"}
+#mine .big{left:46px;top:160px;font:500 124px/1 "JetBrains Mono",monospace}
+#mine .tps{left:370px;top:196px;font:400 24px "Inter Tight";opacity:.85}
+#mine .vs{left:50px;top:306px;font:400 23px "Inter Tight"}#mine .vs b{color:#f7c65e;font-weight:600}
+#mine .ln{left:50px;right:50px;top:356px;height:1px;background:rgba(242,231,201,.3)}
+#mine .ft{left:50px;right:50px;top:376px;display:flex;justify-content:space-between;font:400 19px "Inter Tight"}
+#mine .ft span b{font:500 19px "JetBrains Mono",monospace;color:#f7c65e}
+#btns{left:1000px;top:700px;width:840px;display:flex;gap:16px;opacity:0}
+#btns span{flex:1;text-align:center;background:#e8efe6;color:#07090b;font:600 30px "Inter Tight";padding:20px 0;border-radius:16px}
+/* community */
+#tally{left:110px;top:190px;width:820px;height:640px;border-radius:34px;background:linear-gradient(160deg,#1c3fa6,#10286f);color:#f2e7c9;opacity:0;padding:40px 44px}
+#tally h3{font:500 34px "Inter Tight";margin-bottom:6px}
+#tally p{font:400 24px "Inter Tight";opacity:.8;margin-bottom:30px}
+#tdots{display:grid;grid-template-columns:repeat(9,52px);gap:20px 22px}
+#tdots i{width:52px;height:52px;border-radius:50%;display:block}
+#tleg{left:44px;bottom:110px;font:400 22px "Inter Tight";display:flex;gap:26px}
+#tleg span::before{content:"";display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--c);margin-right:8px;vertical-align:-1px}
+#tnum{left:44px;bottom:40px;font:500 32px "Inter Tight"}#tnum b{font:500 34px "JetBrains Mono",monospace;color:#f7c65e}
+#want{left:990px;top:190px;width:820px}
+#want h3{font:500 34px "Inter Tight";margin-bottom:18px}
+.wc{display:flex;justify-content:space-between;align-items:center;background:#f4f1e8;color:#0f1c45;border-radius:20px;padding:18px 26px;margin-bottom:14px;opacity:0}
+.wc b{font:600 30px "Inter Tight"}.wc span{font:500 18px "JetBrains Mono",monospace;letter-spacing:.06em;color:#9a5a00;background:#fdecc8;padding:7px 12px;border-radius:999px}
+.wc small{font:500 24px "JetBrains Mono",monospace;color:#3c4a70}
+#near{left:990px;top:700px;width:820px;background:#fff;color:#0f1c45;border-radius:20px;padding:20px 26px;opacity:0}
+#near .t{display:flex;justify-content:space-between;font:600 28px "Inter Tight"}#near .t span{font:500 26px "JetBrains Mono",monospace}
+#near .m{display:flex;align-items:center;gap:10px;margin-top:12px;font:400 24px "Inter Tight";color:#3c4a70}
+#near .m i{width:56px;height:16px;border-radius:99px;background:#e9e1c9;display:block}#near .m i.on{background:#1c3fa6}
+/* end */
+#end{inset:0;opacity:0;color:#0d1726}
+#brand{left:0;right:0;top:150px;display:flex;justify-content:center;align-items:center;gap:26px}
+#brand img{width:110px;height:110px}#brand span{font:400 96px/1 "Instrument Serif",serif;font-style:italic}
+#add{left:0;right:0;top:300px;text-align:center;font:600 190px/1 "Inter Tight";letter-spacing:-.04em}
+#add em{color:#b06a00;font-size:210px;letter-spacing:-.01em}
+#cmd{left:0;right:0;top:560px;display:flex;justify-content:center}
+#cmd span{background:#0d1726;color:#f7c65e;font:500 58px "JetBrains Mono",monospace;padding:26px 56px;border-radius:22px}
+#kag{left:0;right:0;top:730px;text-align:center;font:400 40px "Inter Tight";color:#2b3a4c}
+#fine{left:0;right:0;top:830px;text-align:center;font:600 42px "Inter Tight"}
+#fine span{font-weight:400;color:#2b3a4c}
+</style></head>
+<body>
+<div id="night" class="abs"></div>
+<div id="day" class="abs"></div>
+
+<!-- S1 -->
+<div id="q" class="abs"></div>
+<div id="sheet" class="abs">
+  <h3>RTX 4050 Laptop</h3>
+  <div class="r"><span>GPU</span><b>RTX 4050 · 6 GB</b></div>
+  <div class="r"><span>RAM</span><b>16 GB</b></div>
+  <div class="r"><span>Price</span><b>from ₹97k</b></div>
+  <div class="r"><span>Display</span><b>144 Hz</b></div>
+  <div class="r bad" id="spd"><span>Speed for AI</span><b>???</b></div>
+</div>
+
+<!-- forecast card -->
+<div id="fc" class="abs">
+  <div class="wx abs" id="wxC"><svg viewBox="0 0 60 60"><circle cx="22" cy="22" r="10" fill="#f2a516"/><ellipse cx="34" cy="38" rx="20" ry="11" fill="#dfe6ec" stroke="#8a9fb2" stroke-width="1.5"/><ellipse cx="27" cy="31" rx="11" ry="10" fill="#dfe6ec" stroke="#8a9fb2" stroke-width="1.5"/><ellipse cx="34" cy="38" rx="18.5" ry="9.5" fill="#dfe6ec"/></svg></div>
+  <div class="wx abs" id="wxS"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="12" fill="#f2a516"/><g id="rays" stroke="#f2a516" stroke-width="3.2" stroke-linecap="round"></g></svg></div>
+  <div class="ttl abs" id="ttlC" style="color:#dfe6ec">Cloudy</div>
+  <div class="ttl abs" id="ttlS" style="color:#f7c65e">Clear skies</div>
+  <div class="sub abs" id="subC">Spills into system RAM. Slow.</div>
+  <div class="sub abs" id="subS">Fits in memory. Full speed.</div>
+  <div id="machs"></div>
+  <div id="num" class="abs">19.2</div>
+  <div id="unit" class="abs">tokens / second</div>
+  <div id="badge" class="abs">ESTIMATE</div>
+  <div id="mdots"></div>
+  <div id="memL" class="abs">Llama 3.1 8B · 4-bit · 4K</div>
+  <div id="memR" class="abs"></div>
+</div>
+
+<!-- terminal + privacy -->
+<div id="priv" class="abs">
+  <h4 style="color:#f7c65e">SHARED</h4>
+  <div class="chips"><span class="chip">GPU</span><span class="chip">Driver</span><span class="chip">Model</span><span class="chip">Speed</span></div>
+  <h4 style="color:#ff9a8f">NEVER SHARED</h4>
+  <div class="chips"><span class="chip no">Prompts</span><span class="chip no">Files</span><span class="chip no">IP address</span></div>
+</div>
+<div id="term" class="abs"><div class="bar"><i></i><i></i><i></i><span style="margin-left:12px">PowerShell · your friend's laptop</span></div><div id="tbody"></div></div>
+
+<!-- blue card -->
+<div id="mine" class="abs">
+  <div class="h abs"><img src="logo.svg" alt="">Tokencast</div>
+  <div class="pill abs">I measured this</div>
+  <div class="who abs">My RTX 4050 Laptop ran Llama 3.1 8B · 4-bit</div>
+  <div class="big abs">21.3</div>
+  <div class="tps abs">tokens / second</div>
+  <div class="vs abs">Forecast said 19.2 · <b>11% faster</b></div>
+  <div class="ln abs"></div>
+  <div class="ft abs"><span>Measure yours: <b>npx tokencast bench</b></span><span style="font-weight:600">tokencast.fyi</span></div>
+</div>
+<div id="btns" class="abs"><span><svg viewBox="0 0 24 24" width="26" height="26" style="vertical-align:-4px;margin-right:10px"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>Post on X</span><span><svg viewBox="0 0 24 24" width="26" height="26" style="vertical-align:-4px;margin-right:10px"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3V9.5zm6.5 0h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4V9.5z"/></svg>LinkedIn</span></div>
+
+<!-- community -->
+<div id="tally" class="abs">
+  <h3>One dot per real run</h3>
+  <p>Measured by owners on their own machines</p>
+  <div id="tdots"></div>
+  <div id="tleg" class="abs"><span style="--c:#f2e7c9">Laptops</span><span style="--c:#9fc0ff">Free cloud T4</span><span style="--c:#f2a516">Your friend's run</span></div>
+  <div id="tnum" class="abs"><b id="nR">0</b> runs · <b id="nS">0</b> setups · <b id="nM">0</b> machine types</div>
+</div>
+<div id="want" class="abs">
+  <h3 id="wantH" style="opacity:0">Wanted: <em style="color:#f7c65e">a first run</em></h3>
+  <div class="wc"><b>RTX 4060 Laptop</b><small>≈ 32.0 tok/s</small><span>NO RUNS YET</span></div>
+  <div class="wc"><b>RTX 3060 12GB</b><small>≈ 43.3 tok/s</small><span>NO RUNS YET</span></div>
+  <div class="wc"><b>DGX Spark</b><small>≈ 33.9 tok/s</small><span>NO RUNS YET</span></div>
+</div>
+<div id="near" class="abs">
+  <div class="t">Almost Verified · RTX 5060 Laptop<span>107 tok/s</span></div>
+  <div class="m"><i class="on"></i><i></i><i></i>&nbsp;Llama 3.2 3B · needs 2 more machines</div>
+</div>
+
+<!-- end -->
+<div id="end" class="abs">
+  <div id="brand" class="abs"><img src="logo.svg" alt=""><span>Tokencast</span></div>
+  <div id="add" class="abs">Add <em>yours.</em></div>
+  <div id="cmd" class="abs"><span>npx tokencast bench</span></div>
+  <div id="kag" class="abs">No GPU? Run a free Tesla T4 on Kaggle.</div>
+  <div id="fine" class="abs">tokencast.fyi <span>· open data · MIT</span></div>
+</div>
+
+<div id="cap" class="abs"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const out = x => 1 - Math.pow(1 - x, 3);
+const inOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, f) => a + (b - a) * f;
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, f) => { const x = hex(a), y = hex(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], f))).join(',')})`; };
+const vis = (t, a, b, c, d) => prog(t, a, b) * (1 - prog(t, c, d));   // fade in a→b, out c→d
+
+let rays = ''; for (let a = 0; a < 360; a += 45) { const r = a * Math.PI / 180; rays += `<line x1="${30 + 18 * Math.cos(r)}" y1="${30 + 18 * Math.sin(r)}" x2="${30 + 25 * Math.cos(r)}" y2="${30 + 25 * Math.sin(r)}"/>`; }
+$('#rays').innerHTML = rays;
+
+// the three machines the forecast card cycles through (live forecasts, Llama 3.1 8B, 4-bit, 4K)
+const M = [
+  { name: 'RTX 4050 Laptop', spec: '6 GB · from ₹97k', st: 'cloud', tps: 19.2, need: 6.5, has: 5.6 },
+  { name: 'RTX 5060 Laptop', spec: '8 GB · from ₹1.38L', st: 'clear', tps: 45.8, need: 6.5, has: 7.5 },
+  { name: 'Tesla T4', spec: '15 GB · free on Kaggle', st: 'clear', tps: 39.0, need: 6.5, has: 14.4 }];
+$('#machs').innerHTML = M.map((m, i) => `<div class="mach abs" id="m${i}"><b>${m.name}</b><span>${m.spec}</span></div>`).join('');
+const ND = 30;
+$('#mdots').innerHTML = Array.from({ length: ND }, (_, i) => `<div class="md abs" style="left:${64 + i * (1112 / (ND - 1)) - 12}px"></div>`).join('');
+const mds = [...document.querySelectorAll('.md')];
+const dotCol = (m, i) => { const per = Math.max(m.need, m.has) / ND, fit = Math.round(Math.min(m.need, m.has) / per), cap = Math.round(m.has / per);
+  return i < fit ? '#f2a516' : i < cap ? '#2b3a2d' : '#ff7a6e'; };
+
+// community tally: 26 real runs (live): RTX 5060 Laptop 5, RTX 4050 Laptop 3 (2 of them the friend's 8B), Tesla T4 18
+const TD = [...Array(5).fill('#f2e7c9'), '#f2e7c9', '#f2a516', '#f2a516', ...Array(18).fill('#9fc0ff')];
+$('#tdots').innerHTML = TD.map(() => '<i></i>').join('');
+const tds = [...document.querySelectorAll('#tdots i')];
+
+const CAPS = [
+  [2.2, 3.35, "Spec sheets don't tell you the <em>speed.</em>"],
+  [3.8, 6.85, 'Tokencast forecasts <em>any machine.</em>'],
+  [7.1, 8.3, 'But a forecast is a <em>guess.</em>'],
+  [8.45, 10.3, 'Real runs from real owners make it <em>true.</em>'],
+  [11.0, 14.85, 'One command. <em>Numbers only.</em>'],
+  [15.4, 18.35, 'The site updates. You get a <em>card to post.</em>'],
+  [18.75, 21.85, 'Three machines agree → <em>Verified.</em>']];
+
+const TERM = [
+  [11.5, '<span class="g">Tokencast 0.2.1</span>'],
+  [11.68, 'GPU     NVIDIA GeForce RTX 4050 Laptop GPU · 6 GB'],
+  [11.84, 'Road    192 GB/s'],
+  [12.0, 'RAM     16 GB'],
+  [12.16, 'Engine  ollama 0.40.21'],
+  [12.3, ' '],
+  [12.4, 'RUN'],
+  [13.35, '<span class="g">  cloudy: only 75% of it is on the GPU</span>'],
+  [13.7, 'Share these numbers? (y/N) <span class="o">y</span>'],
+  [14.0, '<span class="k">shared llama3.1:8b</span>'],
+  [14.3, 'Post your card: <span class="u">tokencast.fyi/?hw=l4050&amp;md=l8…#mine</span>']];
+
+function render(t) {
+  $('#day').style.opacity = out(prog(t, 21.9, 22.5));
+  // caption
+  const c = CAPS.find(x => t >= x[0] - .05 && t < x[1] + .3);
+  $('#cap').innerHTML = c ? c[2] : '';
+  $('#cap').style.opacity = c ? vis(t, c[0], c[0] + .25, c[1], c[1] + .25) : 0;
+  $('#cap').style.transform = c ? `translateY(${(1 - out(prog(t, c[0], c[0] + .3))) * 20}px)` : '';
+
+  // S1: the question and the spec sheet
+  const Q = 'Buying a laptop for AI?', shown = Math.floor(Q.length * prog(t, .2, 1.15));
+  const blink = Math.floor(t * 2.2) % 2 === 0 || t < 1.15;
+  $('#q').innerHTML = Q.slice(0, shown) + `<span class="cur" style="opacity:${blink ? 1 : 0}"></span><span style="opacity:0">${Q.slice(shown)}</span>`;
+  $('#q').style.opacity = 1 - prog(t, 3.3, 3.6);
+  const sh = out(prog(t, 1.25, 1.75));
+  $("#sheet").style.opacity = prog(t, 1.25, 1.5) * (1 - prog(t, 3.3, 3.55));
+  $('#sheet').style.transform = `translateY(${(1 - sh) * 60}px) scale(${1 - .05 * prog(t, 3.35, 3.65)})`;
+  $('#spd').style.transform = `translateX(${t > 1.9 && t < 2.5 ? Math.sin(t * 60) * 8 * (1 - prog(t, 1.9, 2.5)) : 0}px)`;
+  $('#spd b').style.opacity = t > 1.8 ? (Math.floor(t * 3) % 2 ? .45 : 1) : 0;
+
+  // forecast card
+  let fcO = prog(t, 3.58, 3.92) * (1 - prog(t, 9.7, 10.2)) + prog(t, 15.0, 15.35) * (1 - prog(t, 18.25, 18.6));
+  $('#fc').style.opacity = fcO;
+  const inS5 = t > 14.9;
+  const fcIn = out(prog(t, 3.58, 4.0)), fcLeave = inOut(prog(t, 9.7, 10.2)), s5 = out(prog(t, 15.0, 15.4));
+  $('#fc').style.transform = inS5
+    ? `translate(${lerp(-200, -250, 1 - s5) + 0}px, ${30}px) scale(.62)`
+    : `translate(${-fcLeave * 260}px, ${(1 - fcIn) * 70}px) scale(${1 - .08 * fcLeave})`;
+  // which machine (with a short crossfade on each switch)
+  const k = t < 5.0 ? 0 : t < 6.0 ? 1 : t < 6.8 ? 2 : 0;
+  const sw = [[5.0, 0, 1], [6.0, 1, 2], [6.8, 2, 0]];
+  M.forEach((m, i) => { let o = i === k ? 1 : 0;
+    sw.forEach(([ts, a, b]) => { const f = prog(t, ts - .15, ts + .15); if (f > 0 && f < 1) { if (i === a) o = 1 - f; if (i === b) o = f; } });
+    $('#m' + i).style.opacity = o; $('#m' + i).style.transform = `translateY(${(1 - o) * 16}px)`; });
+  const cur = M[k], prev = t < 5 ? M[0] : t < 6 ? M[0] : t < 6.8 ? M[1] : M[2];
+  const ts = t < 5 ? 3.6 : t < 6 ? 5.0 : t < 6.8 ? 6.0 : 6.8, f = out(prog(t, ts, ts + .45));
+  let v = t < 5 ? cur.tps * out(prog(t, 3.75, 4.5)) : lerp(prev.tps, cur.tps, f);
+  // S5: the same RTX 4050 forecast becomes the measured number
+  const meas = out(prog(t, 15.8, 16.4));
+  if (inS5) v = lerp(19.2, 21.3, meas);
+  $('#num').textContent = v.toFixed(1);
+  const cloud = cur.st === 'cloud' || inS5;
+  const cw = inS5 ? 1 : (k === 0 ? (t < 5 ? 1 : prog(t, 6.8, 7.1)) : 1 - prog(t, 5.0, 5.25));
+  $('#wxC').style.opacity = $('#ttlC').style.opacity = $('#subC').style.opacity = cloud ? cw : 1 - prog(t, ts, ts + .25);
+  $('#wxS').style.opacity = $('#ttlS').style.opacity = $('#subS').style.opacity = !cloud ? prog(t, ts, ts + .3) * (k === 2 || t < 6.8 ? 1 : 1 - prog(t, 6.8, 7.0)) : 0;
+  $('#wxS').style.transform = `rotate(${t * 30}deg)`;
+  // memory dots
+  mds.forEach((d, i) => { const ca = dotCol(prev, i), cb = dotCol(cur, i);
+    d.style.background = t < 5 ? cb : mix(ca, cb, prog(t, ts + i * .006, ts + .3 + i * .006));
+    d.style.opacity = t < 5 ? prog(t, 4.0 + i * .02, 4.2 + i * .02) : 1;
+    d.style.transform = `translateY(${cb === '#ff7a6e' ? 16 : 0}px)`; });
+  $('#memR').textContent = `Needs ${cur.need} GB · ${cur.has} GB on the card`;
+  $('#memR').style.color = cur.st === 'cloud' ? '#ff9a8f' : '#a3b39f';
+  // badge: ESTIMATE, pulsing on "guess", then MEASURED
+  const pulse = t > 7.1 && t < 8.4 ? 1 + .08 * Math.abs(Math.sin((t - 7.1) * 6)) : 1;
+  if (inS5 && t > 15.95) { $('#badge').textContent = 'MEASURED · 2 OWNER RUNS'; $('#badge').style.background = '#2b2412'; $('#badge').style.color = '#f7c65e'; $('#badge').style.transform = `scale(${1 + .15 * (1 - back(prog(t, 15.95, 16.35)))})`; }
+  else { $('#badge').textContent = 'ESTIMATE · FROM THE FORMULA'; $('#badge').style.background = '#1c261d'; $('#badge').style.color = '#a3b39f'; $('#badge').style.transform = `scale(${pulse})`; }
+  $('#badge').style.border = t > 7.1 && t < 8.4 ? '2px solid #ff9a8f' : '2px solid transparent';
+
+  // S4: privacy + terminal
+  $('#priv').style.opacity = vis(t, 12.0, 12.4, 14.85, 15.15);
+  $('#priv').style.transform = `translateX(${(1 - out(prog(t, 12.0, 12.5))) * -40}px)`;
+  const ti = out(prog(t, 10.3, 10.8));
+  $('#term').style.opacity = prog(t, 10.3, 10.6) * (1 - prog(t, 14.85, 15.15));
+  $('#term').style.transform = `translateX(${(1 - ti) * 120 + prog(t, 14.85, 15.15) * 80}px)`;
+  const cmd = 'npx tokencast bench', cs = Math.floor(cmd.length * prog(t, 10.65, 11.3));
+  let html = `<span class="p">PS C:\\Users\\friend&gt;</span> ${cmd.slice(0, cs)}${t < 11.4 ? `<span class="cur" style="height:.9em;opacity:${Math.floor(t * 3) % 2 ? 1 : .2}"></span>` : ''}\n`;
+  TERM.forEach(([at, line]) => { if (t < at) return;
+    if (line === 'RUN') { const n = [12.55, 12.8, 13.05].filter(x => t >= x).length;
+      html += `llama3.1:8b  <span class="o">${'●'.repeat(n)}</span><span class="g">${'○'.repeat(3 - n)}</span>${t >= 13.15 ? '  <span class="o">21.3 tok/s</span>' : ''}\n`; }
+    else html += line + '\n'; });
+  $('#tbody').innerHTML = html;
+
+  // S5: the blue card and its buttons
+  const mi = out(prog(t, 16.2, 16.75));
+  $('#mine').style.opacity = prog(t, 16.2, 16.5) * (1 - prog(t, 18.25, 18.6));
+  $('#mine').style.transform = `translateX(${(1 - mi) * 140}px) rotate(${(1 - mi) * 3}deg)`;
+  $('#btns').style.opacity = prog(t, 16.9, 17.2) * (1 - prog(t, 18.25, 18.6));
+  $('#btns').style.transform = `translateY(${(1 - out(prog(t, 16.9, 17.3))) * 20}px)`;
+
+  // S6: community
+  const ci = vis(t, 18.55, 18.9, 21.8, 22.15);
+  $('#tally').style.opacity = ci; $('#tally').style.transform = `translateY(${(1 - out(prog(t, 18.55, 18.95))) * 40}px)`;
+  tds.forEach((d, i) => { const a = 18.9 + i * .045, p = back(prog(t, a, a + .22));
+    d.style.background = TD[i]; d.style.opacity = prog(t, a, a + .1); d.style.transform = `scale(${.2 + .8 * p})`;
+    d.style.boxShadow = TD[i] === '#f2a516' ? `0 0 0 ${6 * prog(t, a + .2, a + .5)}px rgba(242,165,22,.35)` : 'none'; });
+  const cnt = out(prog(t, 18.9, 20.2));
+  $('#nR').textContent = Math.round(26 * cnt); $('#nS').textContent = Math.round(13 * cnt); $('#nM').textContent = Math.round(3 * cnt);
+  $('#wantH').style.opacity = ci * prog(t, 19.0, 19.3);
+  document.querySelectorAll('.wc').forEach((w, i) => { const a = 19.2 + i * .2; w.style.opacity = ci * prog(t, a, a + .25); w.style.transform = `translateX(${(1 - out(prog(t, a, a + .35))) * 60}px)`; });
+  $('#near').style.opacity = ci * prog(t, 20.0, 20.3); $('#near').style.transform = `translateY(${(1 - out(prog(t, 20.0, 20.4))) * 30}px)`;
+
+  // S7: end
+  $('#end').style.opacity = prog(t, 22.1, 22.5);
+  const e1 = back(prog(t, 22.2, 22.7)), e2 = back(prog(t, 22.5, 23.05)), e3 = back(prog(t, 22.9, 23.35));
+  $('#brand').style.transform = `translateY(${(1 - e1) * 30}px)`;
+  $('#add').style.transform = `scale(${.85 + .15 * e2})`; $('#add').style.opacity = prog(t, 22.5, 22.7);
+  $('#cmd').style.transform = `scale(${.85 + .15 * e3})`; $('#cmd').style.opacity = prog(t, 22.9, 23.1);
+  $('#kag').style.opacity = prog(t, 23.3, 23.6); $('#fine').style.opacity = prog(t, 23.55, 23.85);
+}
+window.render = render;
+render(0);
+</script>
+</body></html>

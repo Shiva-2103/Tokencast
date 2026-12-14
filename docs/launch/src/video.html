@@ -1,0 +1,201 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource/inter-tight/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter-tight/500.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter-tight/600.css">
+<link rel="stylesheet" href="node_modules/@fontsource/instrument-serif/400-italic.css">
+<link rel="stylesheet" href="node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/jetbrains-mono/500.css">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#07090b}
+body{font-family:"Inter Tight",sans-serif;color:#e8efe6;position:relative}
+.abs{position:absolute}
+#night{inset:0;background:radial-gradient(900px 600px at 82% 8%,rgba(45,74,40,.75),transparent 70%),radial-gradient(800px 500px at 10% 100%,rgba(28,48,30,.55),transparent 70%),#07090b}
+#day{inset:0;background:linear-gradient(180deg,#8fc7ef 0%,#bfe0f6 55%,#e4f1fa 100%);opacity:0}
+#q{left:0;right:0;top:440px;text-align:center;font:500 64px/1.2 "JetBrains Mono",monospace;color:#e8efe6;white-space:pre}
+#q .cur{display:inline-block;width:.55em;height:1em;background:#f2a516;vertical-align:-.12em;margin-left:6px}
+.chip{border:2px solid #2e4231;background:#0f1810;color:#cfd8cd;border-radius:999px;padding:14px 28px;font:500 38px "JetBrains Mono",monospace;white-space:nowrap}
+#unk{left:0;right:0;top:770px;text-align:center;font:500 92px "JetBrains Mono",monospace;color:#ff7a6e;opacity:0}
+.dot{width:26px;height:26px;border-radius:50%;background:#f2a516;left:0;top:0}
+#card{left:280px;top:150px;width:1360px;height:780px;border-radius:44px;background:rgba(16,24,17,.88);border:2px solid #233325;box-shadow:0 40px 120px rgba(0,0,0,.55);opacity:0}
+.wx{left:70px;top:58px;width:150px;height:150px}
+.wx svg{width:100%;height:100%}
+.ttl{left:240px;top:72px;font:400 82px/1 "Instrument Serif",serif;font-style:italic;white-space:nowrap}
+.sub{left:244px;top:168px;font:400 32px "Inter Tight";color:#a3b39f;white-space:nowrap}
+.mach{right:70px;top:74px;text-align:right;white-space:nowrap}
+.mach b{display:block;font:600 44px "Inter Tight";letter-spacing:-.01em}
+.mach span{display:block;font:400 30px "Inter Tight";color:#a3b39f;margin-top:6px}
+#num{left:62px;top:250px;font:600 230px/1 "Inter Tight";letter-spacing:-.04em;white-space:nowrap}
+#unit{top:330px;font:400 40px "Inter Tight";color:#a3b39f;white-space:nowrap}
+.badge{top:392px;font:500 24px "JetBrains Mono",monospace;letter-spacing:.12em;padding:10px 18px;border-radius:999px;white-space:nowrap}
+#memL{left:70px;top:672px;font:400 30px "Inter Tight";color:#a3b39f}
+#memR{right:70px;top:672px;font:400 30px "Inter Tight";color:#a3b39f;text-align:right;white-space:nowrap}
+#end{inset:0;opacity:0}
+#brand{left:0;right:0;top:250px;display:flex;justify-content:center;align-items:center;gap:36px}
+#brand img{width:170px;height:170px}
+#brand span{font:400 150px/1 "Instrument Serif",serif;font-style:italic;color:#0d1726}
+#tag{left:0;right:0;top:470px;text-align:center;font:500 74px/1.1 "Inter Tight";letter-spacing:-.025em;color:#0d1726}
+#tag em{font:400 82px "Instrument Serif",serif;font-style:italic;color:#b06a00;letter-spacing:0}
+#url{left:0;right:0;top:700px;display:flex;justify-content:center}
+#url span{background:#0d1726;color:#fff;font:600 52px "Inter Tight";padding:22px 54px;border-radius:999px;letter-spacing:-.01em}
+#fine{left:0;right:0;top:850px;text-align:center;font:400 34px "Inter Tight";color:#2b3a4c}
+</style></head>
+<body>
+<div id="night" class="abs"></div>
+<div id="day" class="abs"></div>
+
+<div id="q" class="abs"></div>
+<div id="chips"></div>
+<div id="unk" class="abs">tok/s = ??</div>
+
+<div id="card" class="abs">
+  <div class="wx abs" id="wxCloud"><svg viewBox="0 0 60 60"><circle cx="22" cy="22" r="10" fill="#f2a516"/><ellipse cx="34" cy="38" rx="20" ry="11" fill="#dfe6ec" stroke="#8a9fb2" stroke-width="1.5"/><ellipse cx="27" cy="31" rx="11" ry="10" fill="#dfe6ec" stroke="#8a9fb2" stroke-width="1.5"/><ellipse cx="34" cy="38" rx="18.5" ry="9.5" fill="#dfe6ec"/></svg></div>
+  <div class="wx abs" id="wxSun"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="12" fill="#f2a516"/><g id="rays" stroke="#f2a516" stroke-width="3.2" stroke-linecap="round"></g></svg></div>
+  <div class="ttl abs" id="ttlA" style="color:#dfe6ec">Cloudy</div>
+  <div class="ttl abs" id="ttlB" style="color:#f7c65e">Clear skies</div>
+  <div class="sub abs" id="subA">Spills into system RAM. Slow.</div>
+  <div class="sub abs" id="subB">Fits in memory. Full speed.</div>
+  <div class="mach abs" id="machA"><b>RTX 4050 Laptop</b><span>6 GB · from ₹97k</span><span>Llama 3.1 8B · 4-bit</span></div>
+  <div class="mach abs" id="machB"><b>RTX 5060 Laptop</b><span>8 GB · from ₹1.38L</span><span>Llama 3.1 8B · 4-bit</span></div>
+  <div id="num" class="abs">0</div>
+  <div id="unit" class="abs">tokens / second</div>
+  <div class="badge abs" id="badge" style="background:#2b2412;color:#f7c65e">MEASURED · REAL LAPTOP</div>
+  <div id="memL" class="abs">Needs 6.5 GB</div>
+  <div id="memR" class="abs"></div>
+</div>
+
+<div id="end" class="abs">
+  <div id="brand" class="abs"><img src="logo.svg" alt=""><span>Tokencast</span></div>
+  <div id="tag" class="abs">Know the speed <em>before</em> you spend.</div>
+  <div id="url" class="abs"><span>tokencast.fyi</span></div>
+  <div id="fine" class="abs">Free · open data · measured on real machines</div>
+</div>
+
+<div id="dots"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const out = x => 1 - Math.pow(1 - x, 3);
+const inOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const back = x => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, f) => a + (b - a) * f;
+const mix = (c1, c2, f) => { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); const a = p(c1), b = p(c2); return `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], f))).join(',')})`; };
+
+// sun rays
+let rays = ''; for (let a = 0; a < 360; a += 45) { const r = a * Math.PI / 180; rays += `<line x1="${30 + 18 * Math.cos(r)}" y1="${30 + 18 * Math.sin(r)}" x2="${30 + 25 * Math.cos(r)}" y2="${30 + 25 * Math.sin(r)}"/>`; }
+$('#rays').innerHTML = rays;
+
+const Q = 'Will Llama 8B run on a ₹1 lakh laptop?';
+const CHIPS = [['6 GB VRAM?', 300, 120], ['8 GB VRAM?', 1320, 120], ['16 GB RAM?', 240, 470], ['₹97k?', 1500, 470], ['₹1.38L?', 850, 150]];
+$('#chips').innerHTML = CHIPS.map((c, i) => `<div class="chip abs" id="chip${i}" style="left:${c[1]}px;top:${c[2]}px;opacity:0">${c[0]}</div>`).join('');
+
+// the token dots: one row under the question, then the memory bar inside the card, then a row on the end card
+const N = 30, dots = [];
+for (let i = 0; i < N; i++) { const d = document.createElement('div'); d.className = 'dot abs'; $('#dots').appendChild(d); dots.push(d); }
+const ROW = i => ({ x: 960 - (N - 1) * 34 / 2 + i * 34 - 13, y: 600 });
+const BAR = i => ({ x: 280 + 70 + i * (1220 / (N - 1)) - 13 + 0, y: 150 + 600 });       // inside the card
+const END = i => ({ x: 960 - (N - 1) * 34 / 2 + i * 34 - 13, y: 618 });
+
+function render(t) {
+  // backgrounds
+  const toDay = out(prog(t, 9.0, 9.6));
+  $('#day').style.opacity = toDay;
+
+  // A: the question types itself
+  const shown = Math.floor(Q.length * prog(t, .15, 1.45));
+  const blink = Math.floor(t * 2.2) % 2 === 0 || (t > .15 && t < 1.45);
+  // the whole line is laid out from the start (untyped letters invisible), so it never shifts while typing
+  $('#q').innerHTML = Q.slice(0, shown) + `<span class="cur" style="opacity:${blink ? 1 : 0}"></span><span style="opacity:0">${Q.slice(shown)}</span>`;
+  const qUp = out(prog(t, 2.0, 2.45)), qOut = prog(t, 3.95, 4.3);
+  $('#q').style.transform = `translateY(${-150 * qUp}px)`;
+  $('#q').style.opacity = (1 - .45 * qUp) * (1 - qOut);
+
+  // B: spec chips, then the unknown speed
+  CHIPS.forEach((c, i) => {
+    const a = back(prog(t, 2.1 + i * .12, 2.5 + i * .12)), o = prog(t, 3.95, 4.3);
+    const el = $('#chip' + i);
+    el.style.opacity = clamp(prog(t, 2.1 + i * .12, 2.35 + i * .12)) * (1 - o);
+    el.style.transform = `translateY(${(1 - a) * 40 + Math.sin(t * 2 + i) * 6 - o * 60}px) scale(${.85 + .15 * a})`;
+  });
+  const u = prog(t, 3.0, 3.25), uo = prog(t, 3.95, 4.3);
+  $('#unk').style.opacity = u * (1 - uo);
+  $('#unk').style.transform = `translateX(${t > 3 && t < 3.6 ? Math.sin(t * 70) * 10 * (1 - prog(t, 3, 3.6)) : 0}px)`;
+
+  // C/D: the forecast card
+  const cIn = out(prog(t, 4.0, 4.6)), cOut = inOut(prog(t, 9.0, 9.5));
+  $('#card').style.opacity = cIn * (1 - cOut);
+  $('#card').style.transform = `translateY(${(1 - cIn) * 90}px) scale(${1 - .06 * cOut})`;
+  const swap = out(prog(t, 6.85, 7.2));                       // RTX 4050 → RTX 5060
+  $('#machA').style.opacity = 1 - swap; $('#machA').style.transform = `translateY(${-24 * swap}px)`;
+  $('#machB').style.opacity = swap; $('#machB').style.transform = `translateY(${24 * (1 - swap)}px)`;
+  const cl = out(prog(t, 4.55, 5.0)), clOut = out(prog(t, 6.6, 7.0));
+  $('#wxCloud').style.opacity = cl * (1 - clOut);
+  $('#wxCloud').style.transform = `translateX(${(1 - cl) * -60 + clOut * 120}px)`;
+  const sun = back(prog(t, 6.9, 7.35));
+  $('#wxSun').style.opacity = prog(t, 6.9, 7.1);
+  $('#wxSun').style.transform = `scale(${.3 + .7 * sun}) rotate(${(t - 6.9) * 40}deg)`;
+  const tA = prog(t, 4.6, 5.0) * (1 - prog(t, 6.7, 7.0)), tB = prog(t, 6.95, 7.3);
+  $('#ttlA').style.opacity = $('#subA').style.opacity = tA;
+  $('#ttlB').style.opacity = $('#subB').style.opacity = tB;
+  // the speed counts up: 21.3 on the 6 GB card, then 51.5 on the 8 GB card
+  const v = t < 6.9 ? 21.3 * out(prog(t, 4.8, 5.8)) : lerp(21.3, 51.5, out(prog(t, 7.0, 8.0)));
+  $('#num').textContent = v.toFixed(1);
+  $('#num').style.opacity = prog(t, 4.7, 4.95);
+  $('#unit').style.left = (62 + 470 + 26) + 'px'; $('#unit').style.opacity = prog(t, 4.8, 5.1);
+  const bd = prog(t, 5.5, 5.8);
+  $('#badge').style.left = (62 + 470 + 26) + 'px'; $('#badge').style.opacity = bd * (1 - prog(t, 6.6, 6.8)) + prog(t, 7.9, 8.2);
+  $('#badge').textContent = t < 7.5 ? 'MEASURED · RTX 4050 OWNER' : 'MEASURED BY OWNERS';
+  $('#memL').style.opacity = prog(t, 4.9, 5.2);
+  $('#memR').style.opacity = prog(t, 4.9, 5.2);
+  $('#memR').textContent = t < 6.9 ? '5.6 GB on the card' : '7.5 GB on the card';
+  $('#memR').style.color = t < 6.9 ? '#ff9a8f' : '#a3b39f';
+
+  // E: end card
+  const e = prog(t, 9.3, 9.8);
+  $('#end').style.opacity = e;
+  const b1 = back(prog(t, 9.35, 9.9)), b2 = out(prog(t, 9.7, 10.2)), b3 = back(prog(t, 10.0, 10.45)), b4 = out(prog(t, 10.25, 10.7));
+  $('#brand').style.transform = `translateY(${(1 - b1) * 50}px) scale(${.9 + .1 * b1})`;
+  $('#tag').style.opacity = b2; $('#tag').style.transform = `translateY(${(1 - b2) * 30}px)`;
+  $('#url').style.opacity = prog(t, 10.0, 10.2); $('#url').style.transform = `scale(${.8 + .2 * b3})`;
+  $('#fine').style.opacity = b4;
+
+  // the dots
+  dots.forEach((d, i) => {
+    let p, color = '#f2a516', op = 1, s = 1;
+    // A: one dot per letter typed
+    const born = .15 + (i / N) * 1.3;
+    p = ROW(i); op = prog(t, born, born + .12); s = .6 + .4 * op;
+    // B: they stall, grey and shiver
+    const st = prog(t, 2.45, 2.9);
+    if (t > 2.45) { color = mix('#f2a516', '#3a463b', st); p = { x: p.x + Math.sin(t * 13 + i) * 3 * st, y: p.y + (i % 3 ? 0 : Math.sin(t * 9 + i) * 4 * st) }; }
+    if (t > 2.0) p.y += 40 * out(prog(t, 2.0, 2.45));
+    // C: they pour into the memory bar
+    const fly = out(prog(t, 4.3 + i * .022, 4.85 + i * .022));
+    if (t > 4.3) {
+      const a = { x: ROW(i).x, y: 640 }, b = BAR(i);
+      p = { x: lerp(a.x, b.x, fly), y: lerp(a.y, b.y, fly) - Math.sin(fly * Math.PI) * 120 };
+      color = mix('#3a463b', '#f2a516', fly);
+      if (i >= 26) {                                   // the model is bigger than the 6 GB card
+        const r = prog(t, 5.0, 5.25);
+        color = mix('#f2a516', '#ff7a6e', r);
+        p.y += 22 * out(r) * (1 - prog(t, 6.75, 7.1));
+      }
+      if (t > 6.75 && i >= 26) color = mix('#ff7a6e', '#2b3a2d', prog(t, 6.75, 7.1));   // 8 GB card: room to spare
+      op = (1 - cOut);
+    }
+    // E: a calm row under the tagline
+    if (t > 9.6) {
+      const k = out(prog(t, 9.75 + i * .018, 10.25 + i * .018));
+      p = { x: END(i).x, y: 640 }; op = k; color = '#f2a516'; s = .55 + .45 * k;
+    }
+    d.style.background = color; d.style.opacity = op;
+    d.style.transform = `translate(${p.x}px,${p.y}px) scale(${s})`;
+  });
+}
+window.render = render;
+render(0);
+</script>
+</body></html>

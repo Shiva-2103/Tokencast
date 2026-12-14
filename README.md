@@ -1,9 +1,14 @@
 <p align="center">
-  <a href="https://tokencast.fyi"><img src="site/assets/og.png" alt="Tokencast: know the speed before you spend" width="100%"></a>
+  <a href="https://tokencast.fyi"><img src="docs/launch/tokencast-launch.gif" alt="Will Llama 8B run on a ₹1 lakh laptop? RTX 4050 Laptop: Cloudy, 21.3 tok/s. RTX 5060 Laptop: Clear skies, 51.5 tok/s. Tokencast: know the speed before you spend." width="100%"></a>
+</p>
+
+<p align="center">
+  ▶ With sound: <a href="docs/launch/tokencast-launch-sound.mp4">12-second launch film</a> · <a href="docs/launch/tokencast-community-sound.mp4">25-second community film</a>
 </p>
 
 <p align="center">
   <a href="https://tokencast.fyi"><b>tokencast.fyi</b></a> ·
+  <a href="https://tokencast.fyi/community.html">Community</a> ·
   <a href="https://www.npmjs.com/package/tokencast">npm</a> ·
   <a href="docs/TECHNICAL.md">How it's built</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -32,11 +37,18 @@ Pick a machine and a model. Tokencast tells you whether it's **clear**, **cloudy
 2. **Measured.** Someone who owns the machine runs `tokencast bench`. Their real number replaces the guess.
 3. **Verified.** When three machines on three different networks agree within 15%, the number is Verified.
 
-## So far, the formula holds up
+## How close is the formula?
 
 <img src="docs/img/measured.svg" alt="Forecast vs measured: RTX 5060 Laptop and Tesla T4, mostly within 10%" width="100%">
 
-Real runs from an RTX 5060 laptop and a free Kaggle Tesla T4. The T4 forecasts were tuned once from these runs (it's a 70 W card that slows itself down), so new machines are the real test. That's where you come in.
+| Machine | Model | Forecast | Measured |
+|---|---|---|---|
+| RTX 5060 Laptop | Llama 3.1 8B | 45.8 | **51.5** |
+| RTX 4050 Laptop (6 GB, spills into RAM) | Llama 3.1 8B | 19.2 | **21.3** |
+| RTX 5060 Laptop | Llama 3.2 3B | 90.8 | **107** |
+| RTX 4050 Laptop | Llama 3.2 3B | 52.6 | **77.5** |
+
+Close for 8B models, too low for small models on laptop cards. The free Kaggle Tesla T4 is within 10% for models that fit (it was tuned once: it's a 70 W card that slows itself down). More machines are how the formula gets fixed. That's where you come in.
 
 ## Add your machine
 
