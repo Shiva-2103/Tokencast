@@ -754,3 +754,10 @@ select:focus-visible,button:focus-visible{outline:2px solid var(--mari);outline-
 
 /* the two night headings sit on a dark glass plate, so they read on any part of the 3D scene */
 .fc-head,.duel-head{background:rgba(10,14,11,.72);border:1px solid rgba(232,239,230,.1);border-radius:22px;padding:16px 20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+
+/* footer sign-off and Ko-fi */
+.made{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding-top:18px;border-top:1px solid #1d2a20;font-size:15px;color:#cfd8cd}
+.made a:not(.kofi){color:inherit;text-decoration:underline;text-underline-offset:3px}
+.made .heart{color:#ff7a6e;vertical-align:-2px;margin:0 2px}
+.kofi{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--mari);color:#1b1200;font-weight:600;font-size:15px;text-decoration:none}
+.kofi:hover,.kofi:focus-visible{background:var(--mari2)}
