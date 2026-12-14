@@ -755,9 +755,24 @@ select:focus-visible,button:focus-visible{outline:2px solid var(--mari);outline-
 /* the two night headings sit on a dark glass plate, so they read on any part of the 3D scene */
 .fc-head,.duel-head{background:rgba(10,14,11,.72);border:1px solid rgba(232,239,230,.1);border-radius:22px;padding:16px 20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 
-/* footer sign-off and Ko-fi */
-.made{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding-top:18px;border-top:1px solid #1d2a20;font-size:15px;color:#cfd8cd}
-.made a:not(.kofi){color:inherit;text-decoration:underline;text-underline-offset:3px}
-.made .heart{color:#ff7a6e;vertical-align:-2px;margin:0 2px}
-.kofi{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--mari);color:#1b1200;font-weight:600;font-size:15px;text-decoration:none}
-.kofi:hover,.kofi:focus-visible{background:var(--mari2)}
+/* footer sign-off and Ko-fi: one quiet, centred line */
+.made{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;padding-top:20px;border-top:1px solid #1d2a20;font-size:14px;line-height:1.4;color:#a3b39f;text-align:center}
+.made-by{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.made-by a{color:#e8efe6;text-decoration:none;border-bottom:1px solid rgba(232,239,230,.35)}
+.made-by a:hover{border-bottom-color:#e8efe6}
+.made .heart{color:#ff7a6e;flex:none}
+/* Ko-fi: a small 3D mug with steam rising */
+.kofi{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:2px 6px;border-radius:12px;color:#e8efe6;text-decoration:none;text-align:left}
+.kofi-tx small{display:block;font-size:12px;color:#a3b39f;line-height:1.2}
+.kofi-tx b{font-weight:500;font-size:14px;border-bottom:1px solid rgba(242,165,22,.6);transition:color .2s}
+.kofi:hover .kofi-tx b,.kofi:focus-visible .kofi-tx b{color:#f7c65e;border-bottom-color:#f7c65e}
+.cup{position:relative;width:44px;height:44px;flex:none}
+.cup i{position:absolute;display:block}
+.cup .plate{left:1px;bottom:0;width:38px;height:5px;border-radius:50%;background:#3a2b10}
+.cup .mug{left:6px;bottom:4px;width:26px;height:22px;border-radius:3px 3px 10px 10px;background:linear-gradient(90deg,#c97f00,#f7c65e 45%,#d88f0c);box-shadow:inset -3px -3px 0 rgba(0,0,0,.18)}
+.cup .hdl{left:30px;bottom:10px;width:10px;height:11px;border:3px solid #e39a12;border-left:0;border-radius:0 8px 8px 0}
+.cup .st{bottom:28px;width:3px;height:12px;border-radius:3px;background:rgba(232,239,230,.55);opacity:0;animation:steam 1.8s ease-in-out infinite}
+.cup .st:nth-child(1){left:12px}.cup .st:nth-child(2){left:18px;animation-delay:.5s}.cup .st:nth-child(3){left:24px;animation-delay:1s}
+@keyframes steam{0%{transform:translateY(4px) scaleY(.6);opacity:0}40%{opacity:1}100%{transform:translateY(-10px) scaleY(1.1);opacity:0}}
+.kofi:hover .cup .mug{transform:rotate(-6deg);transition:transform .25s}
+@media (prefers-reduced-motion:reduce){.cup .st{animation:none;opacity:.5;transform:none}}
