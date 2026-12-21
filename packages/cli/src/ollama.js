@@ -1,6 +1,9 @@
 // A tiny Ollama client. Ollama already measures speed for us: every reply carries
 // eval_count (tokens written) and eval_duration (nanoseconds), so tok/s = count / seconds.
 import { median, bitsFromQuant } from '../core/index.js';
+import { BENCH_PROMPT, benchPrompt, filler, sizeFiller } from './fill.js';
+
+export { BENCH_PROMPT };
 
 export function ollamaBase(env = process.env) {
   let h = env.OLLAMA_HOST || '127.0.0.1:11434';
@@ -24,6 +27,10 @@ export function ollamaClient(base = ollamaBase()) {
     async version() { try { return (await call('/api/version', null, 2500)).version || 'unknown'; } catch { return null; } },
     async models() { return (await call('/api/tags', null, 5000)).models || []; },
     async running() { try { return (await call('/api/ps', null, 5000)).models || []; } catch { return []; } },
+    // what a model can do, e.g. ["completion", "tools"] or ["embedding"]; null on older Ollama
+    async capabilities(model) {
+      try { const s = await call('/api/show', { model }, 10000); return Array.isArray(s.capabilities) ? s.capabilities : null; } catch { return null; }
+    },
     generate: (model, prompt, options, ms = 600000) =>
       call('/api/generate', { model, prompt, stream: false, keep_alive: '5m', options }, ms),
     // free the card and the RAM before the next model loads
@@ -31,9 +38,6 @@ export function ollamaClient(base = ollamaBase()) {
   };
 }
 
-// The same question for everyone, so results are comparable. Never the user's own prompts.
-export const BENCH_PROMPT = 'Explain how a city delivers clean water from a reservoir to a kitchen tap. ' +
-  'Cover collection, treatment, storage, pumping and pipes, in plain language, in about 250 words.';
 
 /** Find our model entry for an Ollama tag such as "llama3.1:8b-instruct-q4_K_M" or "qwen3:latest". */
 export function modelForTag(tag, details, models) {
@@ -57,23 +61,28 @@ export function modelForTag(tag, details, models) {
 
 /**
  * Measure one model: one warm-up to load it, then `runs` timed answers. The middle one counts.
+ * `fill` is the share of the conversation (ctx) filled with background notes before the
+ * question, so the test reads a cache of the size the user picked. 0 asks the short question only.
  * `afterLoad` runs once the model is in memory and may throw to stop safely.
- * @returns {{ genTps, promptTps, runs, loadS, vramShare, quant, bits, paramSize }}
+ * @returns {{ genTps, promptTps, promptTokens, runs, loadS, vramShare, quant, bits, paramSize }}
  */
-export async function benchModel(client, tag, { runs = 3, maxTokens = 256, ctx = 4096, onRun, afterLoad } = {}) {
+export async function benchModel(client, tag, { runs = 3, maxTokens = 256, ctx = 4096, fill = 0, onRun, afterLoad } = {}) {
   const options = { num_predict: maxTokens, temperature: 0, seed: 42, num_ctx: ctx };
   const warm = await client.generate(tag, 'Say hello.', { ...options, num_predict: 8 });
   const loadS = (warm.load_duration || 0) / 1e9;
   const ps = (await client.running()).find(m => m.name === tag || m.model === tag);
   const vramShare = ps && ps.size ? Math.min(1, (ps.size_vram || 0) / ps.size) : null;
   if (afterLoad) await afterLoad({ vramShare });           // may throw to stop before the timed runs
+  // size the notes with this model's own tokenizer: read a prompt, generate 1 token, count
+  const count = async p => (await client.generate(tag, p, { ...options, num_predict: 1 })).prompt_eval_count || null;
+  const { chars } = fill > 0 ? await sizeFiller(Math.round(fill * ctx), count) : { chars: 0 };
   const results = [];
   for (let i = 1; i <= runs; i++) {
-    // a different ending each time, so the engine can't reuse the last prompt
-    const r = await client.generate(tag, `${BENCH_PROMPT} (Answer ${i}.)`, options);
+    // different notes and a different first line each time, so the engine can't reuse the last prompt
+    const r = await client.generate(tag, benchPrompt(`Answer ${i}`, chars ? filler(chars, `run ${i}`) : ''), options);
     const gen = r.eval_count && r.eval_duration ? r.eval_count / (r.eval_duration / 1e9) : NaN;
     const pre = r.prompt_eval_count && r.prompt_eval_duration ? r.prompt_eval_count / (r.prompt_eval_duration / 1e9) : NaN;
-    const one = { genTps: gen, promptTps: pre, tokens: r.eval_count || 0 };
+    const one = { genTps: gen, promptTps: pre, tokens: r.eval_count || 0, promptTokens: r.prompt_eval_count || null };
     results.push(one);
     if (onRun) onRun(i, one);
   }
@@ -81,6 +90,7 @@ export async function benchModel(client, tag, { runs = 3, maxTokens = 256, ctx =
   return {
     genTps: median(results.map(r => r.genTps)),
     promptTps: median(results.map(r => r.promptTps)),
+    promptTokens: median(results.map(r => r.promptTokens)) || null,
     runs: results, loadS, vramShare,
     quant: d.quantization_level || null,
     bits: d.quantization_level ? bitsFromQuant(d.quantization_level) : null,

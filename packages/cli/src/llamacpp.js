@@ -2,7 +2,7 @@
 // /completion reply carries timings.predicted_per_second (tokens written per second).
 import { statSync } from 'node:fs';
 import { median, bitsFromQuant } from '../core/index.js';
-import { BENCH_PROMPT } from './ollama.js';
+import { benchPrompt, filler, sizeFiller } from './fill.js';
 
 export function llamaBase(env = process.env, url = null) {
   let h = url || env.LLAMA_SERVER_URL || '127.0.0.1:8080';
@@ -42,23 +42,27 @@ export function loadedModel(props) {
   const file = String(path).split(/[\\/]/).pop();
   let sizeBytes = null;
   try { sizeBytes = statSync(path).size; } catch { /* server on another machine */ }
-  return { tag: file, path, quant: quantFromFile(file), sizeBytes };
+  const nCtx = Number(props.default_generation_settings?.n_ctx || props.n_ctx) || null;   // per slot
+  return { tag: file, path, quant: quantFromFile(file), sizeBytes, nCtx };
 }
 
-/** Same shape as the Ollama benchModel result, so the CLI treats both alike. */
-export async function benchLlama(client, { runs = 3, maxTokens = 256, onRun } = {}) {
+/** Same shape as the Ollama benchModel result, so the CLI treats both alike. `ctx` is the server's window. */
+export async function benchLlama(client, { runs = 3, maxTokens = 256, ctx = 4096, fill = 0, onRun } = {}) {
   await client.complete('Say hello.', 8);                    // warm-up
+  const count = async p => (await client.complete(p, 1)).timings?.prompt_n || null;
+  const { chars } = fill > 0 ? await sizeFiller(Math.round(fill * ctx), count) : { chars: 0 };
   const results = [];
   for (let i = 1; i <= runs; i++) {
-    const r = await client.complete(`${BENCH_PROMPT} (Answer ${i}.)`, maxTokens);
+    const r = await client.complete(benchPrompt(`Answer ${i}`, chars ? filler(chars, `run ${i}`) : ''), maxTokens);
     const t = r.timings || {};
-    const one = { genTps: Number(t.predicted_per_second), promptTps: Number(t.prompt_per_second), tokens: t.predicted_n || 0 };
+    const one = { genTps: Number(t.predicted_per_second), promptTps: Number(t.prompt_per_second), tokens: t.predicted_n || 0, promptTokens: t.prompt_n || null };
     results.push(one);
     if (onRun) onRun(i, one);
   }
   return {
     genTps: median(results.map(r => r.genTps)),
     promptTps: median(results.map(r => r.promptTps)),
+    promptTokens: median(results.map(r => r.promptTokens)) || null,
     runs: results, vramShare: null, quant: null, bits: null
   };
 }

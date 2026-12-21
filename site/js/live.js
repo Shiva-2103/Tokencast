@@ -12,9 +12,17 @@
   var live = TC.live = { status: 'loading', setups: 0, machines: 0, reported: 0, rows: [] };
   var key = function (hw, md, bits) { return hw + '|' + md + '|' + bits; };
 
-  // Best measured row for a setup: the engine measured on the most machines, then the most runs.
-  live.get = function (hw, md, bits) { return byKey[key(hw, md, bits)] || null; };
-  live.getReported = function (hw, md, bits) { return repByKey[key(hw, md, bits)] || null; };
+  // How deep the conversation was when a row was measured. The summary doesn't carry it yet,
+  // so rows without a ctx are the CLI's stock test: a 4K window. Speed falls as the
+  // conversation grows (RTX 5090 + Llama 3.2 3B: 23% slower half full at 16K), so a 4K
+  // measurement is never shown as the speed at 16K.
+  live.STOCK_CTX = 4096;
+  live.depthOf = function (x) { return x && Number(x.ctx) > 0 ? Number(x.ctx) : live.STOCK_CTX; };
+  var at = function (x, ctx) { return x && (ctx == null || live.depthOf(x) === ctx) ? x : null; };
+  // Best measured row for a setup at this conversation length: the engine measured on the most
+  // machines, then the most runs. ctx null: at any length (to say "measured at 4K" beside an estimate).
+  live.get = function (hw, md, bits, ctx) { return at(byKey[key(hw, md, bits)], ctx); };
+  live.getReported = function (hw, md, bits, ctx) { return at(repByKey[key(hw, md, bits)], ctx); };
 
   var num = function (x, f) { x[f] = Number(x[f]); };
   function ingest(setups, reported) {

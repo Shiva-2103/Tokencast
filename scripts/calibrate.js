@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { estimate, median, DEFAULTS } from '../packages/core/src/index.js';
+import { estimate, median, calibrationFor, overheadMsFor } from '../packages/core/src/index.js';
 import { fetchStats } from './export-data.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,12 +19,21 @@ const data = f => JSON.parse(readFileSync(join(ROOT, 'packages/core/data', f), '
 
 /** The memory-speed share this run implies: what bandwidthEfficiency would have predicted it exactly. */
 export function impliedEfficiency(hw, model, cal, tps, bits = 4, ctx = 4096) {
-  const c = Object.assign({}, DEFAULTS, cal.default, cal.hardware?.[hw.id]);
+  const c = calibrationFor(hw, cal);
   const e = estimate(hw, model, { bits, ctx, calibration: cal });
   if (e.state !== 'clear') return null;
   const moe = model.activeB < model.totalB ? c.moeEfficiency : 1;
-  const secs = 1 / tps - c.overheadMs / 1000;
+  const secs = 1 / tps - overheadMsFor(model, c) / 1000;
   return secs > 0 ? e.perTokenGB / (secs * hw.bandwidthGBs * moe) : null;
+}
+
+/** The fixed per-token cost (ms) this run implies, holding bandwidthEfficiency where it is. */
+export function impliedOverheadMs(hw, model, cal, tps, bits = 4, ctx = 4096) {
+  const c = calibrationFor(hw, cal);
+  const e = estimate(hw, model, { bits, ctx, calibration: cal });
+  if (e.state !== 'clear') return null;
+  const moe = model.activeB < model.totalB ? c.moeEfficiency : 1;
+  return (1 / tps - e.perTokenGB / (c.bandwidthEfficiency * hw.bandwidthGBs * moe)) * 1000;
 }
 
 export function report(rows, hardware, models, cal) {
@@ -37,7 +46,8 @@ export function report(rows, hardware, models, cal) {
     out.push({
       hw, m, bits, tps, forecast: e.tps, state: e.state, ratio: e.tps ? tps / e.tps : null,
       devices: Number(r.devices) || 0, agree: Number(r.agreeing_devices) || 0, vram: r.min_vram_share == null ? 1 : Number(r.min_vram_share),
-      eff: Number(r.min_vram_share ?? 1) >= 0.98 ? impliedEfficiency(hw, m, cal, tps, bits) : null
+      eff: Number(r.min_vram_share ?? 1) >= 0.98 ? impliedEfficiency(hw, m, cal, tps, bits) : null,
+      overhead: Number(r.min_vram_share ?? 1) >= 0.98 ? impliedOverheadMs(hw, m, cal, tps, bits) : null
     });
   }
   return out;
@@ -54,7 +64,7 @@ export function suggest(rep, cal) {
   for (const [id, xs] of byHw) {
     const machines = Math.max(...xs.map(x => x.devices));
     const agree = Math.min(...xs.map(x => x.agree));        // machines within 15% of each other
-    const now = Object.assign({}, DEFAULTS, cal.default, cal.hardware?.[id]).bandwidthEfficiency;
+    const now = calibrationFor(xs[0].hw, cal).bandwidthEfficiency;
     const want = Math.round(median(xs.map(x => x.eff)) * 100) / 100;
     s.push({ id, models: xs.length, machines, agree, now, want, ok: agree >= 2 && xs.length >= 2 && Math.abs(want - now) >= 0.03 });
   }
@@ -68,8 +78,9 @@ async function main(argv) {
   const hardware = data('hardware.json').hardware, models = data('models.json').models, cal = data('calibration.json');
   const rep = report(rows, hardware, models, cal);
   const f = n => n == null ? '–' : n >= 100 ? String(Math.round(n)) : n.toFixed(1);
-  console.log(`${'Machine'.padEnd(18)}${'Model'.padEnd(20)}${'Measured'.padStart(9)}${'Forecast'.padStart(10)}${'Ratio'.padStart(7)}${'On GPU'.padStart(8)}${'Machines'.padStart(10)}`);
-  for (const x of rep) console.log(`${x.hw.name.padEnd(18)}${x.m.name.padEnd(20)}${f(x.tps).padStart(9)}${f(x.forecast).padStart(10)}${(x.ratio ? x.ratio.toFixed(2) : '–').padStart(7)}${(Math.round(x.vram * 100) + '%').padStart(8)}${String(x.devices).padStart(10)}`);
+  console.log(`${'Machine'.padEnd(18)}${'Model'.padEnd(20)}${'Measured'.padStart(9)}${'Forecast'.padStart(10)}${'Ratio'.padStart(7)}${'On GPU'.padStart(8)}${'Machines'.padStart(10)}${'ms/token'.padStart(10)}`);
+  for (const x of rep) console.log(`${x.hw.name.padEnd(18)}${x.m.name.padEnd(20)}${f(x.tps).padStart(9)}${f(x.forecast).padStart(10)}${(x.ratio ? x.ratio.toFixed(2) : '–').padStart(7)}${(Math.round(x.vram * 100) + '%').padStart(8)}${String(x.devices).padStart(10)}${(x.overhead == null ? '–' : x.overhead.toFixed(2)).padStart(10)}`);
+  console.log('ms/token: the fixed per-token cost each run implies (calibration overheadMs, + moeOverheadMs for MoE).');
   const sug = suggest(rep, cal);
   console.log('\nbandwidthEfficiency per machine (dense models that fit on the card):');
   for (const s of sug) console.log(`  ${s.id.padEnd(8)} now ${s.now.toFixed(2)}  runs say ${s.want.toFixed(2)}  from ${s.models} model(s), ${s.machines} machine(s), ${s.agree} agreeing  ${s.ok ? '→ worth changing' : '(not enough agreement yet)'}`);

@@ -27,7 +27,12 @@ npx tokencast bench            # measure the Ollama models you have, then ask be
 
 After `bench --share`, the CLI prints a link to a picture card of your run ("My RTX 5060 Laptop ran Llama 3.1 8B at 51.5 tok/s"), ready to post on X or LinkedIn.
 
-Flags: `--gpu <name>` to forecast another card, `--bits 4|8|16`, `--ctx <tokens>`, `--force`, `--share` / `--no-share`, `--json`.
+Flags: `--gpu <name>` to forecast another card, `--bits 4|5|6|8|16`, `--ctx <tokens>`, `--fill <share>`, `--force`, `--share` / `--no-share`, `--json`.
+
+- **Conversation length is real.** `bench` fills the conversation to half of `--ctx` (default 4K) before timing, because speed falls as the conversation grows. `--fill 0` times a short question only. Each run records `ctx`, `fill` and the actual `promptTokens`.
+- **Precision comes from the name.** `fit Qwen3-32B-Q6_K.gguf` sizes a 6-bit file; a clash with `--bits` is an error, never a silent 4-bit guess.
+- **Fits now, not just on an idle card.** `fit` and `bench` read free graphics memory from `nvidia-smi` and count models Ollama can unload as reclaimable.
+- **Failures fail.** `bench --json` lists every model as `ok`, `skipped` or `failed` with a reason, and exits 1 when nothing was measured or a model you named failed. Embedding models are skipped before loading.
 
 ## Safe on small machines
 

@@ -1,12 +1,21 @@
 {
   "version": 1,
-  "note": "Tuning knobs for the estimate. Raised or lowered as measured runs come in.",
+  "note": "Tuning knobs for the estimate. Raised or lowered as measured runs come in. Layers: default < classes[hardware category] < hardware[id].",
   "default": {
     "bandwidthEfficiency": 0.7,
-    "overheadMs": 3,
+    "overheadMs": 0.5,
+    "moeOverheadMs": 2.75,
     "engineMemoryGB": 1.2,
     "ramBandwidthGBs": 60,
-    "prefillEfficiency": 0.25
+    "prefillEfficiency": 0.25,
+    "note": "overheadMs 0.5 from dense models on two very different local cards: RTX 5060 Laptop + Llama 3.1 8B (51.5 tok/s measured, 0.5 ms implied) and desktop RTX 5090 + Llama 3.2 3B (452 tok/s, 0.5 ms implied; Dec 2026 field test). The old fixed 3 ms capped every forecast at 333 tok/s. moeOverheadMs 2.75 is the extra routing cost MoE models pay per token: RTX 5090 + gpt-oss-20b (205.5 tok/s, Ollama) and DGX Spark + gpt-oss-120b/20b (published)."
+  },
+  "classes": {
+    "cloud": {
+      "overheadMs": 3,
+      "moeOverheadMs": 0,
+      "note": "Free cloud GPUs (Kaggle Tesla T4: 70 W cap, slow 4-core VM) pay ~3 ms per token, from 2 Kaggle sessions. Their MoE cost is in moeEfficiency instead."
+    }
   },
   "engines": {
     "llama.cpp": 1,
