@@ -245,7 +245,8 @@ node scripts/price-sync.js l5060 --dry-run
 | `keep-alive.yml` | Every 3 days | Reads the summary so Supabase doesn't pause |
 | `prices.yml` | Mondays | Refreshes prices, commits `prices.json` and `data.js` |
 | `open-data.yml` | Tuesdays | Exports `data/setup_stats.json` and `.csv` (open data and backup) |
-| `publish-cli.yml` | Tag `cli-v*` | Tests, then publishes the CLI to npm with provenance |
+| `release-cli.yml` | A merge to `main` that changes the CLI version | Tests, then creates the `cli-vX.Y.Z` tag and GitHub release from `packages/cli/CHANGELOG.md` and starts `publish-cli.yml` |
+| `publish-cli.yml` | Started by `release-cli.yml`, or a `cli-v*` tag pushed by hand | Tests, then publishes the CLI to npm with provenance |
 
 ---
 
