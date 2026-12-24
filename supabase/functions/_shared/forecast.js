@@ -8,7 +8,8 @@
 
 export const DEFAULTS = {
   bandwidthEfficiency: 0.7, // share of the spec-sheet bandwidth real engines reach
-  overheadMs: 3,            // fixed per-token cost (kernel launches, sampling)
+  overheadMs: 0.5,          // fixed per-token cost (kernel launches, sampling) on a local RTX card
+  moeOverheadMs: 2.75,      // extra per-token cost of expert routing in MoE models
   engineMemoryGB: 1.2,      // engine buffers, CUDA context
   ramBandwidthGBs: 60,      // system RAM road, used for the part that spills over
   moeEfficiency: 1,         // share of the GPU road MoE models keep (expert routing costs some cards speed)
@@ -43,6 +44,20 @@ export function bitsFromQuant(label) {
   return 4;
 }
 
+/**
+ * Precision named in a model file or tag, or null when the name doesn't say.
+ * "Qwen3-32B-Q6_K.gguf" -> 6, "qwen3:32b-q8_0" -> 8, "qwen3:32b" -> null.
+ * Unlike bitsFromQuant, it never guesses 4, so a caller can tell "4-bit" from "not stated".
+ */
+export function bitsFromName(name) {
+  const s = String(name || '').toUpperCase();
+  const tok = '(?:^|[^A-Z0-9])';           // the quant label starts a word: "-Q6_K", ":Q8_0", " FP16"
+  const m = s.match(new RegExp(tok + '(MXFP4|NVFP4|FP4|NF4|I?Q[2-8](?:_[A-Z0-9]+)*|INT[48]|FP8|BF16|FP16|F16|F32)(?=$|[^A-Z0-9]|_)'));
+  if (m) return /^I?Q[23]/.test(m[1]) ? Number(m[1].replace(/^I?Q/, '')[0]) : bitsFromQuant(m[1]);
+  const w = s.match(/(?:^|[^A-Z0-9])(\d{1,2})-?BIT\b/);
+  return w ? Number(w[1]) : null;
+}
+
 /** KV cache per token, in KB, from a Hugging Face config.json: K and V, every layer, 2 bytes each. */
 export function kvKBPerToken(config) {
   const c = config.text_config || config;
@@ -55,6 +70,24 @@ export function kvKBPerToken(config) {
 }
 
 /**
+ * The tuning knobs for one machine. Later layers win:
+ *   DEFAULTS < calibration.default < calibration.classes[hw.category] < calibration.hardware[hw.id]
+ * Classes are the GPU groups in hardware.json (laptop, desktop, workstation, cloud), so a card
+ * nobody has measured yet borrows the timing of measured cards like it.
+ */
+export function calibrationFor(hw, calibration) {
+  const c = calibration || {};
+  return Object.assign({}, DEFAULTS, c.default,
+    c.classes && hw && c.classes[hw.category],
+    c.hardware && hw && c.hardware[hw.id]);
+}
+
+/** Fixed time per token in ms: kernel launches and sampling, plus expert routing for MoE models. */
+export function overheadMsFor(model, cal) {
+  return cal.overheadMs + (model.activeB < model.totalB ? cal.moeOverheadMs : 0);
+}
+
+/**
  * The forecast.
  * @param {object} hw    hardware entry (memoryGB, bandwidthGBs, fp16Tflops, usableShare)
  * @param {object} model model entry (totalB, activeB, kvKBPerToken, native4bit)
@@ -62,8 +95,7 @@ export function kvKBPerToken(config) {
  */
 export function estimate(hw, model, o = {}) {
   const bits = o.bits || 4, ctx = o.ctx || 8192;
-  const cal = Object.assign({}, DEFAULTS, o.calibration && o.calibration.default,
-    o.calibration && o.calibration.hardware && o.calibration.hardware[hw.id]);
+  const cal = calibrationFor(hw, o.calibration);
   const engineFactor = (o.calibration && o.engine && o.calibration.engines && o.calibration.engines[o.engine]) || 1;
   const spillLimit = o.spillLimitGB != null ? o.spillLimitGB : cal.spillLimitGB;
 
@@ -77,15 +109,17 @@ export function estimate(hw, model, o = {}) {
   // MoE models jump between experts every token; on some cards that wastes part of the road
   const road = cal.bandwidthEfficiency * hw.bandwidthGBs * (model.activeB < model.totalB ? cal.moeEfficiency : 1);
 
+  const overheadS = overheadMsFor(model, cal) / 1000;
+
   let state = 'clear', spillShare = 0;
-  let seconds = perTokenGB / road + cal.overheadMs / 1000;
+  let seconds = perTokenGB / road + overheadS;
   if (needGB > usableGB) {
     if (needGB <= usableGB + spillLimit) {
       state = 'cloud';
       spillShare = (needGB - usableGB) / needGB;
       seconds = (perTokenGB * (1 - spillShare)) / road +
         (perTokenGB * spillShare) / (cal.bandwidthEfficiency * cal.ramBandwidthGBs) +
-        cal.overheadMs / 1000;
+        overheadS;
     } else state = 'storm';
   }
   const tps = state === 'storm' ? 0 : (1 / seconds) * engineFactor;
@@ -157,4 +191,4 @@ export function fmt(n) {
 
 export const HARDWARE = [{"id":"l4050","category":"laptop","name":"RTX 4050 Laptop","match":"rtx 4050","laptop":true,"memoryGB":6,"bandwidthGBs":192,"fp16Tflops":24,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹75k laptop","listed":false},{"id":"l4060","category":"laptop","name":"RTX 4060 Laptop","match":"rtx 4060","laptop":true,"memoryGB":8,"bandwidthGBs":256,"fp16Tflops":30,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹95k laptop","listed":true},{"id":"l4070","category":"laptop","name":"RTX 4070 Laptop","match":"rtx 4070","laptop":true,"memoryGB":8,"bandwidthGBs":256,"fp16Tflops":40,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹1.3L laptop","listed":false},{"id":"l4080","category":"laptop","name":"RTX 4080 Laptop","match":"rtx 4080","laptop":true,"memoryGB":12,"bandwidthGBs":432,"fp16Tflops":62,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹2.2L laptop","listed":false},{"id":"l4090","category":"laptop","name":"RTX 4090 Laptop","match":"rtx 4090","laptop":true,"memoryGB":16,"bandwidthGBs":576,"fp16Tflops":86,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹3L laptop","listed":false},{"id":"l5050","category":"laptop","name":"RTX 5050 Laptop","match":"rtx 5050","laptop":true,"memoryGB":8,"bandwidthGBs":384,"fp16Tflops":54,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹90k laptop","listed":true},{"id":"l5060","category":"laptop","name":"RTX 5060 Laptop","match":"rtx 5060","laptop":true,"memoryGB":8,"bandwidthGBs":384,"fp16Tflops":72,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹1.1L laptop","listed":true},{"id":"l5070","category":"laptop","name":"RTX 5070 Laptop","match":"rtx 5070","laptop":true,"memoryGB":8,"bandwidthGBs":384,"fp16Tflops":100,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹1.4L laptop","listed":true},{"id":"l5070ti","category":"laptop","name":"RTX 5070 Ti Laptop","match":"rtx 5070 ti","laptop":true,"memoryGB":12,"bandwidthGBs":672,"fp16Tflops":124,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹1.9L laptop","listed":true},{"id":"l5080","category":"laptop","name":"RTX 5080 Laptop","match":"rtx 5080","laptop":true,"memoryGB":16,"bandwidthGBs":896,"fp16Tflops":166,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹2.8L laptop","listed":false},{"id":"l5090","category":"laptop","name":"RTX 5090 Laptop","match":"rtx 5090","laptop":true,"memoryGB":24,"bandwidthGBs":896,"fp16Tflops":228,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹4L laptop","listed":false},{"id":"d3060","category":"desktop","name":"RTX 3060 12GB","match":"rtx 3060","laptop":false,"memoryGB":12,"bandwidthGBs":360,"fp16Tflops":50,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹25k card","listed":true},{"id":"d4060ti","category":"desktop","name":"RTX 4060 Ti 16GB","match":"rtx 4060 ti","laptop":false,"memoryGB":16,"bandwidthGBs":288,"fp16Tflops":44,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹45k card","listed":false},{"id":"d4070s","category":"desktop","name":"RTX 4070 Super","match":"rtx 4070 super","laptop":false,"memoryGB":12,"bandwidthGBs":504,"fp16Tflops":70,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹60k card","listed":false},{"id":"d4090","category":"desktop","name":"RTX 4090","match":"rtx 4090","laptop":false,"memoryGB":24,"bandwidthGBs":1008,"fp16Tflops":330,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹1.8L card, used","listed":false},{"id":"d5060ti","category":"desktop","name":"RTX 5060 Ti 16GB","match":"rtx 5060 ti","laptop":false,"memoryGB":16,"bandwidthGBs":448,"fp16Tflops":94,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹50k card","listed":true},{"id":"d5070","category":"desktop","name":"RTX 5070","match":"rtx 5070","laptop":false,"memoryGB":12,"bandwidthGBs":672,"fp16Tflops":124,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹58k card","listed":true},{"id":"d5070ti","category":"desktop","name":"RTX 5070 Ti","match":"rtx 5070 ti","laptop":false,"memoryGB":16,"bandwidthGBs":896,"fp16Tflops":176,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹85k card","listed":true},{"id":"d5080","category":"desktop","name":"RTX 5080","match":"rtx 5080","laptop":false,"memoryGB":16,"bandwidthGBs":960,"fp16Tflops":226,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹1.1L card","listed":false},{"id":"d5090","category":"desktop","name":"RTX 5090","match":"rtx 5090","laptop":false,"memoryGB":32,"bandwidthGBs":1792,"fp16Tflops":418,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"₹2.3L card","listed":false},{"id":"spark","category":"workstation","name":"DGX Spark","match":"dgx spark","laptop":false,"memoryGB":128,"bandwidthGBs":273,"fp16Tflops":100,"usableShare":0.85,"unifiedMemory":true,"priceLabelINR":"≈ ₹5L","aliases":["gb10"],"listed":true},{"id":"pro6000","category":"workstation","name":"RTX PRO 6000 Blackwell","match":"rtx pro 6000","laptop":false,"memoryGB":96,"bandwidthGBs":1792,"fp16Tflops":250,"usableShare":0.94,"unifiedMemory":false,"priceLabelINR":"≈ ₹8.5L card","listed":false},{"id":"t4","category":"cloud","name":"Tesla T4","match":"tesla t4","aliases":["t4"],"laptop":false,"memoryGB":15,"bandwidthGBs":320,"fp16Tflops":65,"usableShare":0.96,"unifiedMemory":false,"priceLabelINR":"Free on Kaggle","note":"One T4 as Kaggle and Colab hand it out free. nvidia-smi shows 15 GB because ECC keeps 1 GB of the 16.","listed":true},{"id":"t4x2","category":"cloud","name":"2× Tesla T4","match":"2x tesla t4","aliases":["2x t4"],"laptop":false,"memoryGB":30,"bandwidthGBs":320,"fp16Tflops":65,"usableShare":0.96,"unifiedMemory":false,"priceLabelINR":"Free on Kaggle","listed":true,"note":"Kaggle's 'GPU T4 x2'. A model too big for one card is split by layers, so each word still passes through 320 GB/s, one card after the other. Measured with tokencast bench --gpus all."}];
 export const MODELS = [{"id":"l3b","name":"Llama 3.2 3B","hf":"meta-llama/Llama-3.2-3B-Instruct","totalB":3.2,"activeB":3.2,"kvKBPerToken":114,"native4bit":false,"use":"Quick chat, phones","ollama":["llama3.2:3b"]},{"id":"l8","name":"Llama 3.1 8B","hf":"meta-llama/Llama-3.1-8B-Instruct","totalB":8,"activeB":8,"kvKBPerToken":131,"native4bit":false,"use":"Everyday assistant","ollama":["llama3.1:8b","llama3:8b"]},{"id":"g12","name":"Gemma 3 12B","hf":"google/gemma-3-12b-it","totalB":12.2,"activeB":12.2,"kvKBPerToken":393,"native4bit":false,"use":"Writing, images","ollama":["gemma3:12b"]},{"id":"q14","name":"Qwen3 14B","hf":"Qwen/Qwen3-14B","totalB":14.8,"activeB":14.8,"kvKBPerToken":164,"native4bit":false,"use":"Reasoning","ollama":["qwen3:14b"]},{"id":"o20","name":"gpt-oss-20b","hf":"openai/gpt-oss-20b","totalB":21,"activeB":3.6,"kvKBPerToken":49,"native4bit":true,"use":"Fast reasoning (MoE)","ollama":["gpt-oss:20b"]},{"id":"m24","name":"Mistral Small 24B","hf":"mistralai/Mistral-Small-24B-Instruct-2501","totalB":23.6,"activeB":23.6,"kvKBPerToken":164,"native4bit":false,"use":"Balanced","ollama":["mistral-small:24b","mistral-small3.1:24b"]},{"id":"g27","name":"Gemma 3 27B","hf":"google/gemma-3-27b-it","totalB":27,"activeB":27,"kvKBPerToken":508,"native4bit":false,"use":"High quality","ollama":["gemma3:27b"]},{"id":"q30","name":"Qwen3 30B-A3B","hf":"Qwen/Qwen3-30B-A3B","totalB":30.5,"activeB":3.3,"kvKBPerToken":98,"native4bit":false,"use":"Coding (MoE)","ollama":["qwen3:30b-a3b","qwen3:30b"]},{"id":"q32","name":"Qwen3 32B","hf":"Qwen/Qwen3-32B","totalB":32.8,"activeB":32.8,"kvKBPerToken":262,"native4bit":false,"use":"Deep reasoning","ollama":["qwen3:32b"]},{"id":"l70","name":"Llama 3.3 70B","hf":"meta-llama/Llama-3.3-70B-Instruct","totalB":70.6,"activeB":70.6,"kvKBPerToken":328,"native4bit":false,"use":"Near frontier","ollama":["llama3.3:70b"]},{"id":"o120","name":"gpt-oss-120b","hf":"openai/gpt-oss-120b","totalB":117,"activeB":5.1,"kvKBPerToken":74,"native4bit":true,"use":"Big brain (MoE)","ollama":["gpt-oss:120b"]},{"id":"q235","name":"Qwen3 235B-A22B","hf":"Qwen/Qwen3-235B-A22B","totalB":235,"activeB":22,"kvKBPerToken":192,"native4bit":false,"use":"Frontier-class (MoE)","ollama":["qwen3:235b"]}];
-export const CALIBRATION = {"version":1,"note":"Tuning knobs for the estimate. Raised or lowered as measured runs come in.","default":{"bandwidthEfficiency":0.7,"overheadMs":3,"engineMemoryGB":1.2,"ramBandwidthGBs":60,"prefillEfficiency":0.25},"engines":{"llama.cpp":1,"ollama":1,"lmstudio":1},"hardware":{"t4":{"ramBandwidthGBs":20,"engineMemoryGB":0.5,"moeEfficiency":0.48,"note":"From 2 Kaggle sessions (Dec 2026). The 4-core Kaggle VM moves spilled layers at ~20 GB/s; Ollama needs ~0.5 GB beside the model; MoE models keep ~half the GPU road (Turing, 70 W cap)."},"t4x2":{"ramBandwidthGBs":20,"engineMemoryGB":0.5,"moeEfficiency":0.48,"note":"Same as one T4 until two-card runs come in."}}};
+export const CALIBRATION = {"version":1,"note":"Tuning knobs for the estimate. Raised or lowered as measured runs come in. Layers: default < classes[hardware category] < hardware[id].","default":{"bandwidthEfficiency":0.7,"overheadMs":0.5,"moeOverheadMs":2.75,"engineMemoryGB":1.2,"ramBandwidthGBs":60,"prefillEfficiency":0.25,"note":"overheadMs 0.5 from dense models on two very different local cards: RTX 5060 Laptop + Llama 3.1 8B (51.5 tok/s measured, 0.5 ms implied) and desktop RTX 5090 + Llama 3.2 3B (452 tok/s, 0.5 ms implied; Dec 2026 field test). The old fixed 3 ms capped every forecast at 333 tok/s. moeOverheadMs 2.75 is the extra routing cost MoE models pay per token: RTX 5090 + gpt-oss-20b (205.5 tok/s, Ollama) and DGX Spark + gpt-oss-120b/20b (published)."},"classes":{"cloud":{"overheadMs":3,"moeOverheadMs":0,"note":"Free cloud GPUs (Kaggle Tesla T4: 70 W cap, slow 4-core VM) pay ~3 ms per token, from 2 Kaggle sessions. Their MoE cost is in moeEfficiency instead."}},"engines":{"llama.cpp":1,"ollama":1,"lmstudio":1},"hardware":{"t4":{"ramBandwidthGBs":20,"engineMemoryGB":0.5,"moeEfficiency":0.48,"note":"From 2 Kaggle sessions (Dec 2026). The 4-core Kaggle VM moves spilled layers at ~20 GB/s; Ollama needs ~0.5 GB beside the model; MoE models keep ~half the GPU road (Turing, 70 W cap)."},"t4x2":{"ramBandwidthGBs":20,"engineMemoryGB":0.5,"moeEfficiency":0.48,"note":"Same as one T4 until two-card runs come in."}}};

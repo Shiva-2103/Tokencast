@@ -199,14 +199,14 @@
   hMd.innerHTML = TC.MODELS.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
   hHw.value = 'l5060'; hMd.value = 'l8';
   function renderHero() {
-    const h = TC.hw(hHw.value), m = TC.model(hMd.value), r = TC.estimate(h, m, 4, 8192);
-    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, 4) : null;
+    const h = TC.hw(hHw.value), m = TC.model(hMd.value), r = TC.estimate(h, m, 4, 4096);
+    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, 4, 4096) : null;
     const tps = meas ? meas.median_tps : r.tps;
     icon($('#hIcon'), r.state);
     $('#hHero').dataset.state = r.state;
     $('#hSpeed').innerHTML = r.state === 'storm' ? `<span class="h-no">Won't load</span>` : `${TC.fmt(tps)} <small>tok/s</small>`;
     $('#hLine').innerHTML = r.state === 'storm' ? esc(`Needs ${gb(r.need)}, has ${gb(r.usable)}`)
-      : meas ? `<span class="h-src ${meas.verified ? 'ver' : 'meas'}">${meas.verified ? 'Verified' : 'Measured'}</span> on ${plural(meas.devices, 'machine')} · forecast ${TC.fmt(TC.estimate(h, m, 4, 4096).tps)}`
+      : meas ? `<span class="h-src ${meas.verified ? 'ver' : 'meas'}">${meas.verified ? 'Verified' : 'Measured'}</span> on ${plural(meas.devices, 'machine')} · 4K · forecast ${TC.fmt(r.tps)}`
       : esc(TC.WEATHER[r.state].title + ' · ' + (r.state === 'clear' ? 'fits, runs fast' : 'spills over, slow'));
     $('#hDots').innerHTML = speedDots(r.state === 'storm' ? 0 : tps);
     icon($('#hBarIcon'), r.state);
@@ -231,7 +231,8 @@
   $$('.mtab .room').forEach(el => { const n = +getComputedStyle(el).getPropertyValue('--n') || +el.style.getPropertyValue('--n'); el.innerHTML = '<i class="on"></i>'.repeat(n); });
 
   /* ---------- forecast ---------- */
-  const st = { cat: 'laptop', hw: 'l5060', md: 'l8', q: 4, ctx: 2 };
+  // 4K by default: the length owners' runs are measured at, so measured speeds show as-is
+  const st = { cat: 'laptop', hw: 'l5060', md: 'l8', q: 4, ctx: 1 };
   try { const saved = JSON.parse(localStorage.getItem('tc-forecast') || 'null'); if (saved && TC.hw(saved.hw) && TC.model(saved.md)) Object.assign(st, saved); } catch (e) {}
   const hwSel = $('#hwSel'), mdSel = $('#mdSel'), ctxSel = $('#ctxSel');
   mdSel.innerHTML = TC.MODELS.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
@@ -258,9 +259,10 @@
     return out.slice(0, 3);
   }
   function runTps(h, mm, rr) {
-    const x = TC.live && TC.live.get(h.id, mm.id, st.q);
-    if (x) return `<b class="meas" title="Measured by owners">${TC.fmt(x.median_tps)} t/s</b>`;
-    const y = TC.live && TC.live.getReported(h.id, mm.id, st.q);
+    const ctx = TC.CTX[st.ctx];
+    const x = TC.live && TC.live.get(h.id, mm.id, st.q, ctx);
+    if (x) return `<b class="meas" title="Measured by owners at ${ctx / 1024}K">${TC.fmt(x.median_tps)} t/s</b>`;
+    const y = TC.live && TC.live.getReported(h.id, mm.id, st.q, ctx);
     return y ? `<b class="rep" title="Reported by owners">${TC.fmt(y.median_tps)} t/s</b>` : `<b class="est" title="Estimate from the formula">≈ ${TC.fmt(rr.tps)} t/s</b>`;
   }
   // "range 26.8–38.8" once machines disagree; "76% on GPU" when part of the model sat in RAM
@@ -296,9 +298,11 @@
   let onRendered = null;   // set by the share section: keeps the share picture fresh
   function render() {
     const h = TC.hw(st.hw), m = TC.model(st.md), ctx = TC.CTX[st.ctx], r = TC.estimate(h, m, st.q, ctx);
-    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, st.q) : null;
-    const rep = !meas && r.state !== 'storm' && TC.live ? TC.live.getReported(h.id, m.id, st.q) : null;
-    const best = meas || rep, at4k = () => TC.fmt(TC.estimate(h, m, st.q, 4096).tps);
+    // measured speeds count only at the conversation length they were measured at
+    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, st.q, ctx) : null;
+    const rep = !meas && r.state !== 'storm' && TC.live ? TC.live.getReported(h.id, m.id, st.q, ctx) : null;
+    const elsewhere = !meas && !rep && r.state !== 'storm' && TC.live ? (TC.live.get(h.id, m.id, st.q, null) || TC.live.getReported(h.id, m.id, st.q, null)) : null;
+    const best = meas || rep, kLabel = n => (n / 1024) + 'K';
     $$('#catSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === st.cat));
     $$('#qSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === st.q));
     mdSel.value = st.md; ctxSel.value = st.ctx; hwSel.value = st.hw;
@@ -316,10 +320,12 @@
     const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     const addLink = r.state === 'storm' ? '' : `<a class="addrun" href="#contribute">Own one? Add your run</a>`;
     $('#fcSrc').innerHTML = meas
-      ? `<span class="src ${meas.verified ? 'ver' : 'meas'}">${meas.verified ? 'Verified' : 'Measured'}</span><span>median of ${plural(meas.runs, 'run')} on ${plural(meas.devices, 'machine')}${measExtra(meas)} · ${esc(meas.engine)} · forecast at 4K was ${at4k()}${h.cat === 'cloud' ? ' · cloud GPUs stay at Measured: each session is a new machine' : ''}</span>`
+      ? `<span class="src ${meas.verified ? 'ver' : 'meas'}">${meas.verified ? 'Verified' : 'Measured'}</span><span>median of ${plural(meas.runs, 'run')} on ${plural(meas.devices, 'machine')}${measExtra(meas)} · ${esc(meas.engine)} · ${st.q}-bit · ${kLabel(ctx)} conversation · forecast ${TC.fmt(r.tps)}${h.cat === 'cloud' ? ' · cloud GPUs stay at Measured: each session is a new machine' : ''}</span>`
       : rep
-        ? `<span class="src rep">Reported</span><span>median of ${plural(rep.runs, 'reported run')}, not yet measured with the CLI · forecast at 4K was ${at4k()}</span>${addLink}`
-        : `<span class="src">Estimate</span><span>from the formula${TC.live && TC.live.status === 'ok' ? ', no owner runs yet' : ''}</span>${addLink}`;
+        ? `<span class="src rep">Reported</span><span>median of ${plural(rep.runs, 'reported run')}, not yet measured with the CLI · ${kLabel(ctx)} conversation · forecast ${TC.fmt(r.tps)}</span>${addLink}`
+        : elsewhere
+          ? `<span class="src">Estimate</span><span>from the formula for a ${kLabel(ctx)} conversation · owners measured ${TC.fmt(elsewhere.median_tps)} tok/s at ${kLabel(TC.live.depthOf(elsewhere))} (${esc(elsewhere.engine)}), and speed changes with length</span>${addLink}`
+          : `<span class="src">Estimate</span><span>from the formula${TC.live && TC.live.status === 'ok' ? ', no owner runs yet' : ''}</span>${addLink}`;
     const fx = fixes(h, m, r, ctx);
     $('#fcFix').innerHTML = fx.length ? `<div class="lbl" style="margin:0 0 8px">${r.state === 'storm' ? 'What would work' : 'Clear the skies'}</div>` + fx.map(o => `<button class="fix" data-act="${o.act}"><span class="wxicon">${ICON[o.wx]}</span><span>${esc(o.t)}</span><b>${esc(o.s)}</b></button>`).join('') : '';
     $('#fcDots').innerHTML = r.state === 'storm' ? '' : speedDots(best ? best.median_tps : r.tps, 50, 5);
@@ -415,7 +421,7 @@
   };
   const shareText = () => {
     const h = TC.hw(st.hw), m = TC.model(st.md), r = TC.estimate(h, m, st.q, TC.CTX[st.ctx]);
-    const meas = TC.live && TC.live.get(h.id, m.id, st.q);
+    const meas = TC.live && TC.live.get(h.id, m.id, st.q, TC.CTX[st.ctx]);
     if (r.state === 'storm') return `${m.name} won't load on the ${h.name}. Tokencast checks before you spend:`;
     const speed = meas ? `${TC.fmt(meas.median_tps)} tokens/sec, measured by owners` : `about ${TC.fmt(r.tps)} tokens/sec`;
     const fit = r.state === 'clear' ? 'fits in memory' : 'spills into RAM';
@@ -431,7 +437,7 @@
   let cardReady = null, cardFor = '';
   function forecastCard() {
     const h = TC.hw(st.hw), m = TC.model(st.md), r = TC.estimate(h, m, st.q, TC.CTX[st.ctx]);
-    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, st.q) : null;
+    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, st.q, TC.CTX[st.ctx]) : null;
     const p = TC.PRICES && TC.PRICES[h.id];
     const d = { hw: h.name, model: m.name, bits: st.q, state: r.state, tps: meas ? meas.median_tps : r.tps, need: r.need, usable: r.usable,
       badge: meas ? (meas.verified ? 'Verified' : 'Measured') : 'Estimate',
@@ -519,7 +525,7 @@
   // one side of the match: the measured median when owners shared runs, else the 4K estimate
   function side(k) {
     const h = TC.hw(cmp[k]), m = TC.model(cmp.model), r = TC.estimate(h, m, 4, 4096);
-    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, 4) : null;
+    const meas = r.state !== 'storm' && TC.live ? TC.live.get(h.id, m.id, 4, 4096) : null;
     return { k, h, r, meas, tps: r.state === 'storm' ? 0 : meas ? meas.median_tps : r.tps };
   }
   function renderCompare() {

@@ -37,9 +37,13 @@ function fakeOllama(calls) {
     if (url === '/api/ps') return { models: [{ name: 'llama3.1:8b', size: 6e9, size_vram: 6e9, details: { parameter_size: '8.0B', quantization_level: 'Q4_K_M' } }] };
     if (url === '/api/generate') {
       if (body.options.num_predict === 8) return { eval_count: 8, eval_duration: 2e8, load_duration: 3e9 };
+      // a pretend tokenizer: one token per 4 characters, plus a few for the chat template
+      const promptTokens = Math.ceil(body.prompt.length / 4) + 12;
+      if (body.options.num_predict === 1) return { eval_count: 1, eval_duration: 1e7, prompt_eval_count: promptTokens, prompt_eval_duration: 1e8 };
+      calls.push({ prompt: body.prompt, ctx: body.options.num_ctx });
       const tps = [41.9, 42.6, 42.3][n++ % 3];
       assert.ok(!/secret/.test(body.prompt));
-      return { eval_count: 256, eval_duration: (256 / tps) * 1e9, prompt_eval_count: 40, prompt_eval_duration: 4e7 };
+      return { eval_count: 256, eval_duration: (256 / tps) * 1e9, prompt_eval_count: promptTokens, prompt_eval_duration: 4e7 };
     }
     return { status: 404, body: { error: 'nope' } };
   });
@@ -48,6 +52,9 @@ function fakeOllama(calls) {
 test('parses nvidia-smi output', () => {
   const g = parseNvidiaSmi('NVIDIA GeForce RTX 5060 Laptop GPU, 8151, 576.52\r\n');
   assert.deepEqual(g, [{ name: 'NVIDIA GeForce RTX 5060 Laptop GPU', vramGB: 8, driver: '576.52' }]);
+  // with free memory: 21,617 MiB free is 22.7 GB, the unit the forecast's memory sums use
+  assert.deepEqual(parseNvidiaSmi('NVIDIA GeForce RTX 5090, 32607, 21617, 621.24'),
+    [{ name: 'NVIDIA GeForce RTX 5090', vramGB: 31.8, driver: '621.24', freeVramGB: 22.7 }]);
   assert.deepEqual(parseNvidiaSmi(''), []);
 });
 
@@ -65,7 +72,7 @@ test('forecast --json for a chosen GPU', async () => {
   assert.equal(j.machine.hardware.id, 'l5060');
   const l8 = j.forecast.find(f => f.id === 'l8');
   assert.equal(l8.state, 'clear');
-  assert.ok(Math.abs(l8.tps - 43.76) < 0.1);
+  assert.ok(Math.abs(l8.tps - 49.4) < 0.5, l8.tps);
 });
 
 test('bench measures with Ollama, takes the median, saves locally, does not share', async () => {
@@ -74,15 +81,76 @@ test('bench measures with Ollama, takes the median, saves locally, does not shar
   ol.close();
   assert.equal(r.code, 0, r.stderr);
   assert.match(r.stdout, /Measured 42\.3 tok\/s/);
-  assert.match(r.stdout, /forecast 4\d\.\d/);
+  assert.match(r.stdout, /forecast 5\d\.\d/);
   const saved = readFileSync(join(home, 'runs.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
   assert.equal(saved.length, 1);
   assert.equal(saved[0].modelId, 'l8');
   assert.equal(saved[0].bits, 4);
   assert.equal(saved[0].genTps, 42.3);
   assert.equal(saved[0].shared, false);
-  assert.equal(calls.filter(u => u === '/api/generate').length, 4); // 1 warm-up + 3 timed
+  assert.equal(calls.filter(u => u === '/api/generate').length, 6); // 1 warm-up + 2 to size the prompt + 3 timed
   assert.equal(calls.filter(u => u === '/api/generate:unload').length, 1); // freed before the next model
+  // the 4K conversation is really half full while timing, and every run starts differently
+  const timed = calls.filter(x => x && x.prompt);
+  assert.equal(timed.length, 3);
+  assert.equal(new Set(timed.map(x => x.prompt.slice(0, 20))).size, 3);
+  assert.equal(saved[0].ctx, 4096);
+  assert.equal(saved[0].fill, 0.5);
+  assert.ok(Math.abs(saved[0].promptTokens - 2048) / 2048 < 0.05, `prompt ${saved[0].promptTokens} tokens`);
+  assert.match(r.stdout, /conversation: 2,0\d\d of 4,096 tokens filled \(5\d%, aimed for 50%\)/);
+});
+
+test('bench --fill 0 times the short question only', async () => {
+  const calls = [], ol = await fakeOllama(calls), home = mkdtempSync(join(tmpdir(), 'tc-'));
+  const r = await run(['bench', '--gpu', 'l5060', '--no-share', '--fill', '0'], { OLLAMA_HOST: `127.0.0.1:${ol.address().port}`, TOKENCAST_HOME: home });
+  ol.close();
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(calls.filter(u => u === '/api/generate').length, 4); // 1 warm-up + 3 timed
+  assert.ok(calls.filter(x => x && x.prompt).every(x => x.prompt.length < 400));
+  assert.match(r.stdout, /short question only/);
+  const bad = await run(['bench', '--gpu', 'l5060', '--no-share', '--fill', '2'], { TOKENCAST_HOME: home });
+  assert.equal(bad.code, 1);
+});
+
+test('bench --ctx 16384 fills half of 16K, not the same short prompt as 4K', async () => {
+  const calls = [], ol = await fakeOllama(calls), home = mkdtempSync(join(tmpdir(), 'tc-'));
+  await run(['bench', '--gpu', 'l5060', '--no-share', '--ctx', '16384'], { OLLAMA_HOST: `127.0.0.1:${ol.address().port}`, TOKENCAST_HOME: home });
+  ol.close();
+  const saved = JSON.parse(readFileSync(join(home, 'runs.jsonl'), 'utf8').trim());
+  assert.equal(saved.ctx, 16384);
+  assert.ok(Math.abs(saved.promptTokens - 8192) / 8192 < 0.05, `prompt ${saved.promptTokens} tokens`);
+  assert.ok(calls.filter(x => x && x.prompt).every(x => x.ctx === 16384));
+});
+
+test('an embedding model fails loudly: valid JSON with a reason, and a nonzero exit', async () => {
+  const ol = await serve((url, body) => {
+    if (url === '/api/version') return { version: '0.40.21' };
+    if (url === '/api/tags') return { models: [{ name: 'nomic-embed-text:latest', size: 2.7e8, details: { parameter_size: '137M', quantization_level: 'F16' } }] };
+    if (url === '/api/show') return { capabilities: ['embedding'] };
+    if (url === '/api/ps') return { models: [] };
+    if (url === '/api/generate') return { status: 400, body: { error: '"nomic-embed-text" does not support generate' } };
+    return { status: 404, body: {} };
+  });
+  const env = { OLLAMA_HOST: `127.0.0.1:${ol.address().port}`, TOKENCAST_HOME: mkdtempSync(join(tmpdir(), 'tc-')) };
+  const asked = await run(['bench', 'nomic-embed-text:latest', '--no-share', '--json'], env);
+  const all = await run(['bench', '--no-share', '--json'], env);
+  ol.close();
+  assert.equal(asked.code, 1);
+  const j = JSON.parse(asked.stdout);
+  assert.equal(j.length, 1);
+  assert.equal(j[0].status, 'failed');
+  assert.match(j[0].reason, /embedding model/);
+  // not asked for by name: skipped, but nothing measured is still a failure
+  assert.equal(all.code, 1);
+  assert.equal(JSON.parse(all.stdout)[0].status, 'skipped');
+});
+
+test('bench --json reports a missing engine as JSON with a nonzero exit', async () => {
+  const r = await run(['bench', '--no-share', '--json'], { OLLAMA_HOST: '127.0.0.1:9', TOKENCAST_HOME: mkdtempSync(join(tmpdir(), 'tc-')) });
+  assert.equal(r.code, 1);
+  const j = JSON.parse(r.stdout);
+  assert.equal(j[0].status, 'failed');
+  assert.match(j[0].reason, /Ollama is not running/);
 });
 
 test('after sharing, prints a link to a picture card of the run', { skip: process.platform === 'win32' && 'uses a shell-script nvidia-smi; runs on Linux CI' }, async () => {
@@ -219,6 +287,50 @@ test('a GPU crash prints a hint, and two crashes stop the bench', async () => {
   assert.ok(r.stdout.indexOf('llama3.2:3b via') < r.stdout.indexOf('llama3.1:8b via'), 'smallest first');
 });
 
+test('fit reads Q6/Q8 from the name and never silently assumes 4-bit', async () => {
+  const env = { TOKENCAST_HOME: mkdtempSync(join(tmpdir(), 'tc-')) };
+  const q6 = JSON.parse((await run(['fit', 'Qwen3-32B-Q6_K.gguf', '--gpu', 'd5090', '--ctx', '16384', '--json'], env)).stdout);
+  const q4 = JSON.parse((await run(['fit', 'Qwen3-32B-Q4_K_M.gguf', '--gpu', 'd5090', '--ctx', '16384', '--json'], env)).stdout);
+  assert.equal(q6.model, 'q32');
+  assert.equal(q6.bits, 6);
+  assert.equal(q6.bitsFrom, 'name');
+  assert.ok(q6.needGB > q4.needGB + 5);
+  assert.equal(JSON.parse((await run(['fit', 'qwen3:32b-q8_0', '--gpu', 'd5090', '--json'], env)).stdout).bits, 8);
+  const clash = await run(['fit', 'Qwen3-32B-Q6_K.gguf', '--bits', '4', '--gpu', 'd5090'], env);
+  assert.equal(clash.code, 1);
+  assert.match(clash.stdout, /6-bit file, but --bits 4/);
+  const q3 = await run(['fit', 'Qwen3-32B-Q3_K_M.gguf', '--gpu', 'd5090'], env);
+  assert.equal(q3.code, 1);
+  assert.match(q3.stdout, /3-bit files aren't supported yet/);
+});
+
+test('fitCheck: fits on an idle card is not the same as fits now', () => {
+  // RTX 5090 with another model resident: 21,617 MiB (22.7 GB) free, 27.3 GB needed
+  const busy = fitCheck({ needGB: 27.3, vramGB: 31.8, freeRamGB: 40, freeDiskGB: 500, live: { freeVramGB: 22.7, reclaimableGB: 0, residents: [] } });
+  assert.equal(busy.fitsIdle, true);
+  assert.equal(busy.fitsNow, false);
+  assert.notEqual(busy.level, 'ok');
+  assert.match(busy.lines[0], /Fits on an idle card, but not right now: only 23 GB/);
+  // the same card, but the memory is held by a model Ollama will unload by itself
+  const ollamaHeld = fitCheck({ needGB: 27.3, vramGB: 31.8, freeRamGB: 40, freeDiskGB: 500, live: { freeVramGB: 22.7, reclaimableGB: 9.5, residents: [{ name: 'qwen3-vl:8b', gb: 9.5 }] } });
+  assert.equal(ollamaHeld.fitsNow, true);
+  assert.equal(ollamaHeld.level, 'ok');
+  assert.match(ollamaHeld.lines[0], /once Ollama unloads qwen3-vl:8b/);
+  // no live numbers (planning another machine): the idle answer only
+  assert.equal(fitCheck({ needGB: 27.3, vramGB: 31.8, freeRamGB: 40, freeDiskGB: 500 }).fitsNow, null);
+});
+
+test('fit uses free graphics memory, not just the total', { skip: process.platform === 'win32' && 'uses a shell-script nvidia-smi; runs on Linux CI' }, async () => {
+  const bin2 = mkdtempSync(join(tmpdir(), 'tc-bin-'));
+  writeFileSync(join(bin2, 'nvidia-smi'), '#!/bin/sh\necho "NVIDIA GeForce RTX 5090, 32607, 21617, 621.24"\n', { mode: 0o755 });
+  const r = await run(['fit', 'qwen3:32b', '--ctx', '24576', '--json'], { PATH: `${bin2}:${process.env.PATH}`, OLLAMA_HOST: '127.0.0.1:9', TOKENCAST_HOME: mkdtempSync(join(tmpdir(), 'tc-')), TOKENCAST_FREE_RAM_GB: '40' });
+  const j = JSON.parse(r.stdout);
+  assert.equal(j.freeVramGB, 22.7);
+  assert.equal(j.fitsIdle, true);
+  assert.equal(j.fitsNow, false);
+  assert.notEqual(j.verdict, 'ok');
+});
+
 test('fit says whether a model will fit before downloading', async () => {
   const r = await run(['fit', 'gpt-oss:20b', '--gpu', 'l5060', '--json'], { TOKENCAST_HOME: mkdtempSync(join(tmpdir(), 'tc-')) });
   const j = JSON.parse(r.stdout);
@@ -237,11 +349,12 @@ test('llama.cpp: reads the loaded GGUF, times /completion, saves engine llama.cp
   assert.equal(loadedModel({ model_path: '/m/Qwen3-14B-Q8_0.gguf' }).quant, 'Q8_0');
   let n = 0;
   const ls = await serve((url, body) => {
-    if (url === '/props') return { model_path: '/models/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf', build_info: 'b6000-abc' };
+    if (url === '/props') return { model_path: '/models/Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf', build_info: 'b6000-abc', default_generation_settings: { n_ctx: 8192 } };
     if (url === '/completion') {
       if (body.n_predict === 8) return { content: 'hi', timings: { predicted_n: 8, predicted_per_second: 30 } };
+      if (body.n_predict === 1) return { content: 'x', timings: { predicted_n: 1, prompt_n: Math.ceil(body.prompt.length / 4) } };
       assert.equal(body.cache_prompt, false);
-      return { content: 'x', timings: { predicted_n: 256, predicted_per_second: [50, 52, 51][n++ % 3], prompt_per_second: 900 } };
+      return { content: 'x', timings: { predicted_n: 256, predicted_per_second: [50, 52, 51][n++ % 3], prompt_per_second: 900, prompt_n: Math.ceil(body.prompt.length / 4) } };
     }
     return { status: 404, body: {} };
   });
@@ -256,6 +369,8 @@ test('llama.cpp: reads the loaded GGUF, times /completion, saves engine llama.cp
   assert.equal(saved.modelId, 'l8');
   assert.equal(saved.quant, 'Q4_K_M');
   assert.equal(saved.bits, 4);
+  assert.equal(saved.ctx, 8192);                          // llama-server's own window
+  assert.ok(Math.abs(saved.promptTokens - 4096) / 4096 < 0.05, `prompt ${saved.promptTokens}`);
 });
 
 test('bench --ctx is recorded with the run', async () => {

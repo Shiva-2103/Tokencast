@@ -7,7 +7,8 @@
 
 export const DEFAULTS = {
   bandwidthEfficiency: 0.7, // share of the spec-sheet bandwidth real engines reach
-  overheadMs: 3,            // fixed per-token cost (kernel launches, sampling)
+  overheadMs: 0.5,          // fixed per-token cost (kernel launches, sampling) on a local RTX card
+  moeOverheadMs: 2.75,      // extra per-token cost of expert routing in MoE models
   engineMemoryGB: 1.2,      // engine buffers, CUDA context
   ramBandwidthGBs: 60,      // system RAM road, used for the part that spills over
   moeEfficiency: 1,         // share of the GPU road MoE models keep (expert routing costs some cards speed)
@@ -42,6 +43,20 @@ export function bitsFromQuant(label) {
   return 4;
 }
 
+/**
+ * Precision named in a model file or tag, or null when the name doesn't say.
+ * "Qwen3-32B-Q6_K.gguf" -> 6, "qwen3:32b-q8_0" -> 8, "qwen3:32b" -> null.
+ * Unlike bitsFromQuant, it never guesses 4, so a caller can tell "4-bit" from "not stated".
+ */
+export function bitsFromName(name) {
+  const s = String(name || '').toUpperCase();
+  const tok = '(?:^|[^A-Z0-9])';           // the quant label starts a word: "-Q6_K", ":Q8_0", " FP16"
+  const m = s.match(new RegExp(tok + '(MXFP4|NVFP4|FP4|NF4|I?Q[2-8](?:_[A-Z0-9]+)*|INT[48]|FP8|BF16|FP16|F16|F32)(?=$|[^A-Z0-9]|_)'));
+  if (m) return /^I?Q[23]/.test(m[1]) ? Number(m[1].replace(/^I?Q/, '')[0]) : bitsFromQuant(m[1]);
+  const w = s.match(/(?:^|[^A-Z0-9])(\d{1,2})-?BIT\b/);
+  return w ? Number(w[1]) : null;
+}
+
 /** KV cache per token, in KB, from a Hugging Face config.json: K and V, every layer, 2 bytes each. */
 export function kvKBPerToken(config) {
   const c = config.text_config || config;
@@ -54,6 +69,24 @@ export function kvKBPerToken(config) {
 }
 
 /**
+ * The tuning knobs for one machine. Later layers win:
+ *   DEFAULTS < calibration.default < calibration.classes[hw.category] < calibration.hardware[hw.id]
+ * Classes are the GPU groups in hardware.json (laptop, desktop, workstation, cloud), so a card
+ * nobody has measured yet borrows the timing of measured cards like it.
+ */
+export function calibrationFor(hw, calibration) {
+  const c = calibration || {};
+  return Object.assign({}, DEFAULTS, c.default,
+    c.classes && hw && c.classes[hw.category],
+    c.hardware && hw && c.hardware[hw.id]);
+}
+
+/** Fixed time per token in ms: kernel launches and sampling, plus expert routing for MoE models. */
+export function overheadMsFor(model, cal) {
+  return cal.overheadMs + (model.activeB < model.totalB ? cal.moeOverheadMs : 0);
+}
+
+/**
  * The forecast.
  * @param {object} hw    hardware entry (memoryGB, bandwidthGBs, fp16Tflops, usableShare)
  * @param {object} model model entry (totalB, activeB, kvKBPerToken, native4bit)
@@ -61,8 +94,7 @@ export function kvKBPerToken(config) {
  */
 export function estimate(hw, model, o = {}) {
   const bits = o.bits || 4, ctx = o.ctx || 8192;
-  const cal = Object.assign({}, DEFAULTS, o.calibration && o.calibration.default,
-    o.calibration && o.calibration.hardware && o.calibration.hardware[hw.id]);
+  const cal = calibrationFor(hw, o.calibration);
   const engineFactor = (o.calibration && o.engine && o.calibration.engines && o.calibration.engines[o.engine]) || 1;
   const spillLimit = o.spillLimitGB != null ? o.spillLimitGB : cal.spillLimitGB;
 
@@ -76,15 +108,17 @@ export function estimate(hw, model, o = {}) {
   // MoE models jump between experts every token; on some cards that wastes part of the road
   const road = cal.bandwidthEfficiency * hw.bandwidthGBs * (model.activeB < model.totalB ? cal.moeEfficiency : 1);
 
+  const overheadS = overheadMsFor(model, cal) / 1000;
+
   let state = 'clear', spillShare = 0;
-  let seconds = perTokenGB / road + cal.overheadMs / 1000;
+  let seconds = perTokenGB / road + overheadS;
   if (needGB > usableGB) {
     if (needGB <= usableGB + spillLimit) {
       state = 'cloud';
       spillShare = (needGB - usableGB) / needGB;
       seconds = (perTokenGB * (1 - spillShare)) / road +
         (perTokenGB * spillShare) / (cal.bandwidthEfficiency * cal.ramBandwidthGBs) +
-        cal.overheadMs / 1000;
+        overheadS;
     } else state = 'storm';
   }
   const tps = state === 'storm' ? 0 : (1 / seconds) * engineFactor;

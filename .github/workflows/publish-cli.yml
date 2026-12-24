@@ -1,5 +1,6 @@
 # Publishes the CLI to npm from GitHub, with provenance (anyone can check the package was
-# built from this repository). Trigger: push a tag like cli-v0.2.0.
+# built from this repository). release-cli.yml starts it on the new tag after a version bump is
+# merged. Pushing a tag like cli-v0.2.0 by hand works too.
 #
 # One-time setup on npmjs.com: package "tokencast" → Settings → Trusted Publisher →
 # GitHub Actions, repository Shiva-2103/tokencast, workflow publish-cli.yml.
@@ -8,6 +9,7 @@ name: Publish CLI
 on:
   push:
     tags: ['cli-v*']
+  workflow_dispatch:       # run it on a cli-v* tag; the check below refuses anything else
 permissions:
   contents: read
   id-token: write          # for npm provenance / trusted publishing

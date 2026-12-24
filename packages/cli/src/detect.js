@@ -6,11 +6,22 @@ import { matchHardware } from '../core/index.js';
 const run = (cmd, args) => new Promise(resolve =>
   execFile(cmd, args, { timeout: 6000, windowsHide: true }, (err, out) => resolve(err ? null : String(out))));
 
-/** "NVIDIA GeForce RTX 5060 Laptop GPU, 8151, 576.52" per line -> [{ name, vramGB, driver }] */
+export const NVIDIA_QUERY = '--query-gpu=name,memory.total,memory.free,driver_version';
+
+/**
+ * nvidia-smi lines -> [{ name, vramGB, driver, freeVramGB? }]
+ *   "NVIDIA GeForce RTX 5060 Laptop GPU, 8151, 576.52"          (name, total MiB, driver)
+ *   "NVIDIA GeForce RTX 5090, 32607, 21617, 621.24"             (name, total MiB, free MiB, driver)
+ * vramGB is the card size in GiB, as people quote it. freeVramGB is what is free right now,
+ * in GB of 1e9 bytes: the unit the forecast's memory sums use, so the two compare directly.
+ */
 export function parseNvidiaSmi(text) {
   return String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
-    const [name, mib, driver] = l.split(',').map(s => s.trim());
-    return { name, vramGB: Math.round((Number(mib) / 1024) * 10) / 10, driver: driver || null };
+    const cols = l.split(',').map(s => s.trim());
+    const [name, mib] = cols, free = cols.length >= 4 ? Number(cols[2]) : NaN, driver = cols[cols.length >= 4 ? 3 : 2];
+    const g = { name, vramGB: Math.round((Number(mib) / 1024) * 10) / 10, driver: driver || null };
+    if (Number.isFinite(free) && cols[2] !== '') g.freeVramGB = Math.round(free * 1048576 / 1e8) / 10;
+    return g;
   }).filter(g => g.name && Number.isFinite(g.vramGB));
 }
 
@@ -18,7 +29,9 @@ export function parseNvidiaSmi(text) {
 export function combineGpus(gpus) {
   if (gpus.length < 2 || !gpus.every(g => g.name === gpus[0].name)) return gpus;
   const g0 = gpus[0];
-  return [{ name: `${gpus.length}x ${g0.name}`, vramGB: Math.round(gpus.reduce((t, g) => t + g.vramGB, 0) * 10) / 10, driver: g0.driver }];
+  const one = { name: `${gpus.length}x ${g0.name}`, vramGB: Math.round(gpus.reduce((t, g) => t + g.vramGB, 0) * 10) / 10, driver: g0.driver };
+  if (gpus.every(g => g.freeVramGB != null)) one.freeVramGB = Math.round(gpus.reduce((t, g) => t + g.freeVramGB, 0) * 10) / 10;
+  return [one];
 }
 
 /**
@@ -46,7 +59,7 @@ export async function detect(hardware, gpuOverride, { allGpus = false } = {}) {
     info.note = 'Apple Silicon Macs are coming in a later version. You can still run "tokencast bench".';
     return info;
   }
-  const out = await run('nvidia-smi', ['--query-gpu=name,memory.total,driver_version', '--format=csv,noheader,nounits']);
+  const out = await run('nvidia-smi', [NVIDIA_QUERY, '--format=csv,noheader,nounits']);
   info.gpus = parseNvidiaSmi(out);
   if (!info.gpus.length) {
     info.note = 'No NVIDIA GPU found (nvidia-smi did not answer). Forecasts need one for now.';

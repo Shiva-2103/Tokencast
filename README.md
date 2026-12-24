@@ -43,10 +43,13 @@ Pick a machine and a model. Tokencast tells you whether it's **clear**, **cloudy
 
 | Machine | Model | Forecast | Measured |
 |---|---|---|---|
-| RTX 5060 Laptop | Llama 3.1 8B | 45.8 | **51.5** |
-| RTX 4050 Laptop (6 GB, spills into RAM) | Llama 3.1 8B | 19.2 | **21.3** |
-| RTX 5060 Laptop | Llama 3.2 3B | 90.8 | **107** |
-| RTX 4050 Laptop | Llama 3.2 3B | 52.6 | **77.5** |
+| RTX 5060 Laptop | Llama 3.1 8B | 51.7 | **51.5** |
+| RTX 4050 Laptop (6 GB, spills into RAM) | Llama 3.1 8B | 20.2 | **21.3** |
+| RTX 5060 Laptop | Llama 3.2 3B | 118 | **107** |
+| RTX 4050 Laptop | Llama 3.2 3B | 60.5 | **77.5** |
+| RTX 5090 (desktop), short question | Llama 3.2 3B | 451 | **452** |
+| RTX 5090, 4K half full | Llama 3.2 3B | 451 | **422** |
+| RTX 5090, 16K half full | Llama 3.2 3B | 360 | **345** |
 
 Close for 8B models, too low for small models on laptop cards. The free Kaggle Tesla T4 is within 10% for models that fit (it was tuned once: it's a 70 W card that slows itself down). More machines are how the formula gets fixed. That's where you come in.
 

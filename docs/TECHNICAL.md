@@ -24,9 +24,9 @@ Tokencast forecasts how fast an AI model writes on a machine, in tokens per seco
 |---|---|
 | Bytes per token | 8 B params × 0.6 bytes + half the conversation cache ≈ 5.07 GB |
 | Usable bandwidth | 384 GB/s × 0.7 = 269 GB/s |
-| Time per token | 5.07 ÷ 269 = 18.9 ms, + 3 ms fixed cost |
-| Forecast | 1 ÷ 0.0219 s ≈ **45.8 tok/s** |
-| Measured | `tokencast bench`: a warm-up, then 3 answers of 256 tokens, the median kept: **51.5 tok/s** |
+| Time per token | 5.07 ÷ 269 = 18.9 ms, + 0.5 ms fixed cost |
+| Forecast | 1 ÷ 0.0194 s ≈ **51.7 tok/s** |
+| Measured | `tokencast bench`: a warm-up, then 3 answers of 256 tokens, the median kept: **51.5 tok/s** (CLI 0.2, a short question; since 0.3 the bench fills half the conversation first) |
 
 | Weather | Meaning |
 |---|---|
@@ -46,18 +46,20 @@ Tokencast forecasts how fast an AI model writes on a machine, in tokens per seco
 
 ## ***Calibration***
 
-`packages/core/data/calibration.json` holds the tuning knobs. `default` applies everywhere; `hardware.<id>` overrides it for one machine.
+`packages/core/data/calibration.json` holds the tuning knobs. `default` applies everywhere, `classes.<category>` overrides it for a GPU class (`laptop`, `desktop`, `workstation`, `cloud` in `hardware.json`), and `hardware.<id>` overrides both for one machine. A card nobody has measured borrows the timing of its class.
 
 | Knob | Default | What it means |
 |---|---|---|
 | `bandwidthEfficiency` | 0.7 | Share of the spec-sheet memory speed real engines reach |
-| `overheadMs` | 3 | Fixed cost per token |
+| `overheadMs` | 0.5 | Fixed cost per token (kernel launches, sampling). Implied 0.5 ms on both an RTX 5060 Laptop and a desktop RTX 5090. The old 3 ms capped every forecast at 333 tok/s. |
+| `moeOverheadMs` | 2.75 | Extra fixed cost per token for MoE models (expert routing). From RTX 5090 + gpt-oss-20b and DGX Spark + gpt-oss-120b/20b. |
 | `engineMemoryGB` | 1.2 | Memory the engine needs beside the model |
 | `ramBandwidthGBs` | 60 | Speed for the part that spills into system RAM |
 | `moeEfficiency` | 1 | Share of the GPU road MoE models keep (expert routing costs some cards speed) |
 
 | Machine | Override | Why |
 |---|---|---|
+| Class `cloud` | 3 ms per token, no extra MoE cost | The Kaggle T4 (70 W cap, slow 4-core VM) implies ~3 ms per token; its MoE slowdown is in `moeEfficiency`. |
 | Tesla T4, 2× Tesla T4 | RAM 20 GB/s, engine 0.5 GB, MoE 0.48; usable memory 96% | Two Kaggle sessions, Dec 2026. Dense models that fit matched the default formula; MoE models ran at about half speed; the 4-core Kaggle VM moves spilled layers at ~20 GB/s. Both sessions hit the 70 W power cap (700–930 MHz instead of 1,590), never a heat limit. |
 
 > Only tune from at least two independent sessions. One T4 session ran 15–50% slower than the other on the same models; it was a different physical card.
@@ -243,7 +245,8 @@ node scripts/price-sync.js l5060 --dry-run
 | `keep-alive.yml` | Every 3 days | Reads the summary so Supabase doesn't pause |
 | `prices.yml` | Mondays | Refreshes prices, commits `prices.json` and `data.js` |
 | `open-data.yml` | Tuesdays | Exports `data/setup_stats.json` and `.csv` (open data and backup) |
-| `publish-cli.yml` | Tag `cli-v*` | Tests, then publishes the CLI to npm with provenance |
+| `release-cli.yml` | A merge to `main` that changes the CLI version | Tests, then creates the `cli-vX.Y.Z` tag and GitHub release from `packages/cli/CHANGELOG.md` and starts `publish-cli.yml` |
+| `publish-cli.yml` | Started by `release-cli.yml`, or a `cli-v*` tag pushed by hand | Tests, then publishes the CLI to npm with provenance |
 
 ---
 

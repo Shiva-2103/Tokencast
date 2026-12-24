@@ -1,0 +1,53 @@
+# Merging a new CLI version into main releases it. When the version in packages/cli/package.json
+# has no cli-vX.Y.Z tag yet, this creates the tag and a GitHub release (notes from
+# packages/cli/CHANGELOG.md), then starts publish-cli.yml on that tag to publish to npm.
+# Merges that don't change the version do nothing.
+name: Release CLI
+on:
+  push:
+    branches: [main]
+    paths: ['packages/cli/package.json']
+  workflow_dispatch:          # try again by hand if a release step failed
+permissions:
+  contents: write             # tag and release
+  actions: write              # start publish-cli.yml
+concurrency: release-cli
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # all tags
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Is this version new?
+        id: v
+        run: |
+          version="$(node -p "require('./packages/cli/package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/cli-v$version" >/dev/null; then
+            echo "cli-v$version already exists, nothing to release."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.v.outputs.new == 'true'
+        run: npm ci && npm test
+      - name: Tag and release
+        if: steps.v.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          node scripts/release-notes.js "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "cli-v$VERSION" --target "$GITHUB_SHA" --title "Tokencast CLI $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+      # A tag made with the workflow token doesn't start other workflows, so start it here.
+      - name: Publish to npm
+        if: steps.v.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: gh workflow run publish-cli.yml --ref "cli-v$VERSION"
